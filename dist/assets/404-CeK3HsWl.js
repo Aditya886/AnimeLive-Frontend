@@ -1,0 +1,1 @@
+var e=`/assets/404-e5u5ZcOx.webp`;export{e as default};

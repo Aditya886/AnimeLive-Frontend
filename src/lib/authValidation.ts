@@ -121,8 +121,11 @@ export function friendlyAuthError(error: unknown): string {
   if (/legacy api keys are disabled/i.test(message)) {
     return 'Sign-in is not available in this environment yet. The Supabase project still has a legacy key; replace VITE_SUPABASE_ANON_KEY with the project’s current publishable key.';
   }
+<<<<<<< HEAD
   if (/failed to fetch|networkerror|load failed/i.test(lower)) {
     return 'Unable to reach the authentication server (Failed to fetch). Check your internet connection, Supabase URL configuration, or restart the dev server if .env.local was recently updated.';
   }
+=======
+>>>>>>> origin/main
   return message || 'Authentication could not be completed.';
 }

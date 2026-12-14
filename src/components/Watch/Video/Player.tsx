@@ -38,7 +38,10 @@ import {
   readLocalHistoryRows,
 } from '../../../lib/watchHistory';
 import { syncWatchProgress } from '../../../lib/providerSync';
+<<<<<<< HEAD
 import { reportPlaybackProgress } from '../../../lib/api/progress';
+=======
+>>>>>>> origin/main
 import { PROVIDER_LABELS } from '../../../lib/sync';
 import styled from 'styled-components';
 import {
@@ -1626,10 +1629,16 @@ export function Player({
       positionSeconds: number,
       durationSeconds: number,
     ) => {
+<<<<<<< HEAD
+=======
+      // The Auto Sync with AniList setting owns this bridge (default ON).
+      if (!settings.autoSync) return;
+>>>>>>> origin/main
       if (isHistoryPaused()) return;
       if (!animeId || !episode) return;
       const dur = Math.floor(Number(durationSeconds) || 0);
       if (dur <= 0) return;
+<<<<<<< HEAD
       const posSec = Math.floor(Number(positionSeconds) || 0);
 
       // Persist playback progress to AnimeLive backend (/api/v1/anime/{id}/progress)
@@ -1649,6 +1658,12 @@ export function Player({
         animeId,
         episode: Number(episode),
         progress: posSec,
+=======
+      void syncWatchProgress({
+        animeId,
+        episode: Number(episode),
+        progress: Math.floor(Number(positionSeconds) || 0),
+>>>>>>> origin/main
         duration: dur,
         mode,
       })

@@ -2,79 +2,131 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://www.aniraku.tech/</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/trending</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/series</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/movies</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/schedule</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/shorts</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/about</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/faq</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/privacy</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/terms</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/dmca</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/license</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/community-guidelines</loc>
+<<<<<<< HEAD
     <lastmod>2026-12-14</lastmod>
+=======
+    <lastmod>2026-12-11</lastmod>
+>>>>>>> origin/main
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>

@@ -14,16 +14,27 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
   // The backend gates on the Aniraku Origin/Referer + a browser UA. A
   // browser cannot set those on a cross-origin request, so the dev server
   // rewrites them here and keeps every call same-origin.
+<<<<<<< HEAD
   const SITE_ORIGIN = 'https://animelive.cc';
+=======
+  const SITE_ORIGIN = 'https://www.aniraku.tech';
+>>>>>>> origin/main
   const BROWSER_UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
   const BACKEND_TARGET = (
     process.env.VITE_BACKEND_ORIGIN ||
     process.env.BACKEND_ORIGIN ||
+<<<<<<< HEAD
     'https://api.animelive.cc'
   ).replace(/\/+$/, '');
   const GRAPHQL_TARGET = (
     process.env.VITE_GRAPHQL_ORIGIN || 'https://graphql.anilist.co'
+=======
+    'https://api.aniraku.tech'
+  ).replace(/\/+$/, '');
+  const GRAPHQL_TARGET = (
+    process.env.VITE_GRAPHQL_ORIGIN || 'https://graphql.aniraku.tech'
+>>>>>>> origin/main
   ).replace(/\/+$/, '');
 
   // Metadata fans out in bursts (hero + rails + tabs). Keep-alive reuses the

@@ -17,12 +17,18 @@ const b64 = (value: string): string => atob(value);
 const developmentApiBase =
   typeof window !== 'undefined' ? window.location.origin : '';
 
+<<<<<<< HEAD
 const DEFAULT_API_HOST_B64 = 'YXBpLmFuaW1lbGl2ZS5jYw=='; // api.animelive.cc
 
 const backendHostB64 =
   (import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined) ||
   (import.meta.env.VITE_PLAYBACK_HOST_B64 as string | undefined) ||
   DEFAULT_API_HOST_B64;
+=======
+const backendHostB64 =
+  (import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined) ||
+  (import.meta.env.VITE_PLAYBACK_HOST_B64 as string | undefined);
+>>>>>>> origin/main
 
 const configuredApiBase =
   (
@@ -54,8 +60,12 @@ export const API_BASE = secureApiBase;
 // override it is an identity function (same-origin).
 const playbackHostB64 =
   (import.meta.env.VITE_PLAYBACK_HOST_B64 as string | undefined) ||
+<<<<<<< HEAD
   (import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined) ||
   DEFAULT_API_HOST_B64;
+=======
+  (import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined);
+>>>>>>> origin/main
 const configuredPlaybackBase = (
   playbackHostB64 ? `https://${b64(playbackHostB64)}` : ''
 ).replace(/\/+$/, '');

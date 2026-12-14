@@ -19,7 +19,10 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { defaultAvatar } from '../lib/avatars';
 import { buildProfileSeed, isUnverifiedEmailUser } from '../lib/accountSessionPolicy';
 import { clearUserAvatar, resolveUserAvatarUrl } from '../lib/userAvatars';
+<<<<<<< HEAD
 import { updateMyProfile } from '../lib/api/profile';
+=======
+>>>>>>> origin/main
 
 const PROFILE_COLUMNS =
   'id, username, display_name, bio, avatar_url, banner_url, location, socials, created_at';
@@ -279,11 +282,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     username?: string,
     termsAcceptedAt?: string,
   ) => {
+<<<<<<< HEAD
     if (!isSupabaseConfigured) {
       throw new Error(
         'Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and restart the app.',
       );
     }
+=======
+>>>>>>> origin/main
     const clean = sanitizeUsername(username || email.split('@')[0]);
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -299,6 +305,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             : {}),
         },
         // Confirm link returns to the CURRENT host — dev (localhost:3000) and
+<<<<<<< HEAD
         // prod (https://animelive.cc) both land signed-in.
         emailRedirectTo: `${window.location.origin}/`,
       },
@@ -311,6 +318,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
       throw error;
     }
+=======
+        // prod (https://www.aniraku.tech) both land signed-in, instead of
+        // always bouncing to the Site URL and stranding localhost sessions.
+        // Requires those two URLs in Supabase Auth → URL Configuration →
+        // Additional Redirect URLs.
+        emailRedirectTo: `${window.location.origin}/`,
+      },
+    });
+    if (error) throw error;
+>>>>>>> origin/main
     if (!data.user?.identities?.length) {
       throw new Error('This email is already registered. Try signing in instead.');
     }
@@ -322,6 +339,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [clearAuthState]);
 
   const signIn = useCallback(async (email: string, password: string) => {
+<<<<<<< HEAD
     if (!isSupabaseConfigured) {
       throw new Error(
         'Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and restart the app.',
@@ -334,6 +352,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         status: (error as { status?: number }).status,
         message: error.message,
       });
+=======
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+>>>>>>> origin/main
       // A failed login must never leave a previous local session active. This
       // prevents an invalid attempt from appearing to succeed after navigation
       // or refresh, including sessions created before email verification.
@@ -429,6 +451,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (metaErr) throw metaErr;
     }
     setProfile(prev => ({ ...prev, ...fields }));
+<<<<<<< HEAD
     // Mirror profile updates to the AnimeLive Go backend (/api/v1/profile)
     void updateMyProfile({
       ...(fields.username !== undefined ? { username: fields.username } : {}),
@@ -440,6 +463,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         ? { socials: fields.socials as Record<string, string> }
         : {}),
     }).catch(() => {});
+=======
+>>>>>>> origin/main
   }, [user]);
 
   /** Re-mints the owner-only signed URL after an upload or on tab return. */

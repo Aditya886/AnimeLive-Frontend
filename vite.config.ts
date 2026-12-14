@@ -14,27 +14,16 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
   // The backend gates on the Aniraku Origin/Referer + a browser UA. A
   // browser cannot set those on a cross-origin request, so the dev server
   // rewrites them here and keeps every call same-origin.
-<<<<<<< HEAD
   const SITE_ORIGIN = 'https://animelive.cc';
-=======
-  const SITE_ORIGIN = 'https://www.aniraku.tech';
->>>>>>> origin/main
   const BROWSER_UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
   const BACKEND_TARGET = (
     process.env.VITE_BACKEND_ORIGIN ||
     process.env.BACKEND_ORIGIN ||
-<<<<<<< HEAD
     'https://api.animelive.cc'
   ).replace(/\/+$/, '');
   const GRAPHQL_TARGET = (
     process.env.VITE_GRAPHQL_ORIGIN || 'https://graphql.anilist.co'
-=======
-    'https://api.aniraku.tech'
-  ).replace(/\/+$/, '');
-  const GRAPHQL_TARGET = (
-    process.env.VITE_GRAPHQL_ORIGIN || 'https://graphql.aniraku.tech'
->>>>>>> origin/main
   ).replace(/\/+$/, '');
 
   // Metadata fans out in bursts (hero + rails + tabs). Keep-alive reuses the
@@ -185,25 +174,25 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
     },
 
     server: {
-    // Same-origin API in dev: mirrors the production rewrite. The backend
-    // origin is a local secret (.env — gitignored), never a repo literal.
-    // Prefer VITE_BACKEND_ORIGIN, then the backend-side BACKEND_ORIGIN, then
-    // the deployed API. When the backend enforces the shared internal token,
-    // dev forwards it from the same .env.
-    proxy: {
-      // Playback + server pools must stay on the SAME backend that minted
-      // the opaque k-links, or the media shield cannot decrypt them.
-      '/api/v1/proxy': backendProxy(BACKEND_TARGET, 90_000),
-      '/api/v1/stream': backendProxy(BACKEND_TARGET, 90_000),
-      '/api/v1/servers': backendProxy(BACKEND_TARGET, 90_000),
-      // AniList metadata mirror: the host gates on the Aniraku Origin and a
-      // browser UA, neither of which a browser can set on a cross-origin
-      // request. Proxy same-origin and add them here.
-      '/api/v1/graphql': backendProxy(GRAPHQL_TARGET, 15_000),
-      // Metadata JSON (episodes, info, search) from the deployed API.
-      '/api/v1': backendProxy(BACKEND_TARGET),
-      '/health': backendProxy(BACKEND_TARGET, 10_000),
-    },
+      // Same-origin API in dev: mirrors the production rewrite. The backend
+      // origin is a local secret (.env — gitignored), never a repo literal.
+      // Prefer VITE_BACKEND_ORIGIN, then the backend-side BACKEND_ORIGIN, then
+      // the deployed API. When the backend enforces the shared internal token,
+      // dev forwards it from the same .env.
+      proxy: {
+        // Playback + server pools must stay on the SAME backend that minted
+        // the opaque k-links, or the media shield cannot decrypt them.
+        '/api/v1/proxy': backendProxy(BACKEND_TARGET, 90_000),
+        '/api/v1/stream': backendProxy(BACKEND_TARGET, 90_000),
+        '/api/v1/servers': backendProxy(BACKEND_TARGET, 90_000),
+        // AniList metadata mirror: the host gates on the Aniraku Origin and a
+        // browser UA, neither of which a browser can set on a cross-origin
+        // request. Proxy same-origin and add them here.
+        '/api/v1/graphql': backendProxy(GRAPHQL_TARGET, 15_000),
+        // Metadata JSON (episodes, info, search) from the deployed API.
+        '/api/v1': backendProxy(BACKEND_TARGET),
+        '/health': backendProxy(BACKEND_TARGET, 10_000),
+      },
       port: parseInt(process.env.VITE_PORT || '3000'), // Dev on :3000 (Aniraku CORS allowlist)
       open: true, // Automatically open the default browser when starting the server
       cors: true,

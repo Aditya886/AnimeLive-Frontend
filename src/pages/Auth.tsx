@@ -928,14 +928,10 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
       if (!acceptedTerms) { setError('Accept the Terms and Privacy policy to continue.'); return; }
     }
 
-<<<<<<< HEAD
     if (!isSupabaseConfigured) {
       setError('Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and restart the dev server.');
       return;
     }
-
-=======
->>>>>>> origin/main
     setLoading(true);
     try {
       if (isLogin) {

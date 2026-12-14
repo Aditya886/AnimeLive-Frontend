@@ -783,15 +783,13 @@ export function ensureDataSync(userId: string | null): void {
 // for guests → the timer only starts once a session user exists.
 startBridge();
 
-<<<<<<< HEAD
 import {
   fetchBackendNotifications,
   markAllBackendNotificationsRead,
   markBackendNotificationRead,
 } from './api/notifications';
-=======
+
 // Backend Bearer helper — every `/api/v1/*` call authenticates with the
->>>>>>> origin/main
 
 async function authHeaders(
   extra: Record<string, string> = {},
@@ -913,15 +911,8 @@ export async function fetchNotifications(
 
     let backendRows = lastKnownBackendRows;
     try {
-<<<<<<< HEAD
       const payload = await fetchBackendNotifications();
       backendRows = payload
-=======
-      const res = await fetch(`${API_BASE}/api/v1/notifications`, { headers });
-      if (!res.ok) throw new Error(`backend ${res.status}`);
-      const payload: unknown = await res.json();
-      backendRows = (Array.isArray(payload) ? payload : [])
->>>>>>> origin/main
         .map(mapApiNotification)
         .filter((row): row is NotificationItem => row !== null);
       lastKnownBackendRows = backendRows;
@@ -1000,22 +991,10 @@ export function readNotificationReadIds(): Set<string> {
   );
 }
 
-<<<<<<< HEAD
 /** PUT /notifications/{id}/read with the session Bearer. */
 async function putNotificationRead(id: string): Promise<void> {
   try {
     await markBackendNotificationRead(id);
-=======
-/** PUT /notifications/{id}/read with the session Bearer (Aniraku markRead). */
-async function putNotificationRead(id: string): Promise<void> {
-  try {
-    const headers = await authHeaders();
-    if (!headers.Authorization) return;
-    await fetch(`${API_BASE}/api/v1/notifications/${id}/read`, {
-      method: 'PUT',
-      headers,
-    });
->>>>>>> origin/main
   } catch {
     // offline — the next 30s poll reconciles the row with the server
   }
@@ -1046,11 +1025,7 @@ export function markNotificationRead(id: string): Set<string> {
   return readNotificationReadIds();
 }
 
-<<<<<<< HEAD
 /** Mark several rows read (drawer "Mark all read" — uses /read-all). */
-=======
-/** Mark several rows read (drawer "Mark all read" — one PUT per unread id). */
->>>>>>> origin/main
 export function markAllNotificationsRead(ids: string[]): Set<string> {
   const wanted = new Set(ids);
   const unread = notificationItems.filter(
@@ -1062,7 +1037,6 @@ export function markAllNotificationsRead(ids: string[]): Set<string> {
         wanted.has(item.id) ? { ...item, read: true } : item,
       ),
     );
-<<<<<<< HEAD
     void markAllBackendNotificationsRead().catch(() => {});
     for (const item of unread) {
       void supabase
@@ -1071,9 +1045,6 @@ export function markAllNotificationsRead(ids: string[]): Set<string> {
         .eq('id', item.id)
         .then(undefined, () => {});
     }
-=======
-    for (const item of unread) void putNotificationRead(item.id);
->>>>>>> origin/main
   }
   return readNotificationReadIds();
 }

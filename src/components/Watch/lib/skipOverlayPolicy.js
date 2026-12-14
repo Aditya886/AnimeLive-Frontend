@@ -57,7 +57,10 @@ export function attemptSkipSegment(video, segment) {
   try {
     video.currentTime = target
     const appliedTime = Number(video.currentTime)
-    return Number.isFinite(appliedTime) && Math.abs(appliedTime - target) < 1
+    return (
+      (Number.isFinite(appliedTime) && Math.abs(appliedTime - target) < 1) ||
+      (Number(video.readyState) >= 1 && video.seeking === true)
+    )
   } catch {
     return false
   }

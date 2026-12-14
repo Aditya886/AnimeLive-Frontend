@@ -26,14 +26,9 @@ import {
   FaInfoCircle,
   FaUndo,
 } from 'react-icons/fa';
-<<<<<<< HEAD
 import { LuHeart, LuShare2 } from 'react-icons/lu';
 import { SiAnilist, SiMyanimelist } from 'react-icons/si';
 import { useFavorites } from '../hooks/useFavorites';
-=======
-import { LuShare2 } from 'react-icons/lu';
-import { SiAnilist, SiMyanimelist } from 'react-icons/si';
->>>>>>> origin/main
 import { useWatchHistory } from '../hooks/useWatchHistory';
 import {
   fetchAnimeData,
@@ -3242,10 +3237,7 @@ const Info: React.FC = () => {
   // return, so the hook order stays stable.
   const { bookmarks, userId, isBookmarked, toggleBookmark, setListStatus } =
     useBookmarks();
-<<<<<<< HEAD
   const { isFavorite, toggleFavorite } = useFavorites();
-=======
->>>>>>> origin/main
   const navigate = useNavigate();
   // NSFW preference and episode ratings; both hooks sit above every early
   // return.
@@ -4311,7 +4303,6 @@ const Info: React.FC = () => {
                   <StatsLink
                     as='button'
                     type='button'
-<<<<<<< HEAD
                     aria-label={isFavorite(animeId ?? '') ? 'Remove from favorites' : 'Add to favorites'}
                     title={isFavorite(animeId ?? '') ? 'Remove from favorites' : 'Add to favorites'}
                     onClick={() => {
@@ -4335,8 +4326,6 @@ const Info: React.FC = () => {
                   <StatsLink
                     as='button'
                     type='button'
-=======
->>>>>>> origin/main
                     aria-label='Share anime'
                     title='Share'
                     onClick={() => {

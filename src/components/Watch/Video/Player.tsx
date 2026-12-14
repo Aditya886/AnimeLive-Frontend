@@ -26,6 +26,10 @@ import {
   attemptSkipSegment,
   shouldShowManualSkipOverlay,
 } from '../lib/skipOverlayPolicy';
+import {
+  buildStreamSignature,
+  seekVideoTimestamp,
+} from '../lib/watchStreamLifecycle';
 // Recovery-position data sources (READ-ONLY consumption of the history
 // layer): the sync engine owns the `watch_history` server reads, the
 // watchHistory lib owns the documented local stores.
@@ -38,10 +42,7 @@ import {
   readLocalHistoryRows,
 } from '../../../lib/watchHistory';
 import { syncWatchProgress } from '../../../lib/providerSync';
-<<<<<<< HEAD
 import { reportPlaybackProgress } from '../../../lib/api/progress';
-=======
->>>>>>> origin/main
 import { PROVIDER_LABELS } from '../../../lib/sync';
 import styled from 'styled-components';
 import {
@@ -1206,10 +1207,6 @@ function createHoverFramePreview(options: {
 
   control.addEventListener('pointermove', onPointerMove);
   control.addEventListener('pointerleave', onPointerLeave);
-  // Build at startup (still desktop-pointers-only): module import, manifest
-  // and init segment load happen invisibly BEFORE the first hover, so the
-  // first hover paints from a warm buffer instead of a cold round-trip.
-  buildEngine();
 
   return () => {
     destroyed = true;
@@ -1361,34 +1358,9 @@ const IS_TV =
   /Smart-TV|Apple-TV|GoogleTV|AndroidTV|HbbTV|NetCast|VIERA|SMART-TV/i.test(UA);
 
 const SEEK_SECONDS = 15;
-// MSE reserves a fixed SourceBuffer quota (~150 MB in Chromium). Buffering
-// the whole episode (the old 6-hour / 8 GiB profile) fills that quota and
-// stalls playback with bufferFullError, so keep a generous but bounded
-// forward buffer and a 90 s back buffer.
-const HLS_CACHE_SECONDS = 60;
-const HLS_CACHE_MAX_SECONDS = 120;
-const HLS_CACHE_MAX_BYTES = 128 * 1024 * 1024;
-const HLS_BACK_BUFFER_SECONDS = 90;
-const HLS_PLAYBACK_CACHE = {
-  maxBufferLength: HLS_CACHE_SECONDS,
-  maxMaxBufferLength: HLS_CACHE_MAX_SECONDS,
-  maxBufferSize: HLS_CACHE_MAX_BYTES,
-  backBufferLength: HLS_BACK_BUFFER_SECONDS,
-};
 
 function seekVideoBy(art: ArtInstance | null, seconds: number): number | null {
-  const video = art?.video;
-  if (!video) return null;
-  const duration =
-    Number.isFinite(video.duration) && video.duration > 0
-      ? video.duration
-      : Infinity;
-  const nextTime = Math.min(
-    duration,
-    Math.max(0, (video.currentTime || 0) + seconds),
-  );
-  video.currentTime = nextTime;
-  return nextTime;
+  return seekVideoTimestamp(art?.video, seconds);
 }
 
 function seekControlHtml(direction: number): string {
@@ -1629,16 +1601,10 @@ export function Player({
       positionSeconds: number,
       durationSeconds: number,
     ) => {
-<<<<<<< HEAD
-=======
-      // The Auto Sync with AniList setting owns this bridge (default ON).
-      if (!settings.autoSync) return;
->>>>>>> origin/main
       if (isHistoryPaused()) return;
       if (!animeId || !episode) return;
       const dur = Math.floor(Number(durationSeconds) || 0);
       if (dur <= 0) return;
-<<<<<<< HEAD
       const posSec = Math.floor(Number(positionSeconds) || 0);
 
       // Persist playback progress to AnimeLive backend (/api/v1/anime/{id}/progress)
@@ -1658,12 +1624,6 @@ export function Player({
         animeId,
         episode: Number(episode),
         progress: posSec,
-=======
-      void syncWatchProgress({
-        animeId,
-        episode: Number(episode),
-        progress: Math.floor(Number(positionSeconds) || 0),
->>>>>>> origin/main
         duration: dur,
         mode,
       })
@@ -1807,6 +1767,9 @@ export function Player({
   const artInstanceRef = useRef<ArtInstance | null>(null);
   const hlsRef = useRef<HlsInstance | null>(null);
   const buildIdRef = useRef(0);
+  const streamRequestIdRef = useRef(0);
+  const skipRequestIdRef = useRef(0);
+  const streamSignatureRef = useRef('');
   const hlsPreloadPromiseRef = useRef<Promise<unknown> | null>(null);
   const bufferIndicatorCleanupRef = useRef<(() => void) | null>(null);
   const hoverPreviewCleanupRef = useRef<(() => void) | null>(null);
@@ -1952,6 +1915,10 @@ export function Player({
   }, [autoSkip]);
   // "Episode finished" overlay — shown when auto-next is off or ended.
   const [showEndedOverlay, setShowEndedOverlay] = useState(false);
+  const hasNextRef = useRef(hasNext);
+  const hasPrevRef = useRef(hasPrev);
+  hasNextRef.current = hasNext;
+  hasPrevRef.current = hasPrev;
   const onPrevEpisodeRef = useRef(onPrevEpisode);
   const onNextEpisodeRef = useRef(onNextEpisode);
   // First-playback reporter (the dual-write trigger), mirrored
@@ -2038,6 +2005,7 @@ export function Player({
     // unmount effect routes through here; the build effect also calls this
     // before constructing a replacement instance).
     removePlayerKeydown();
+    resetSegmentPool();
     bufferIndicatorCleanupRef.current?.();
     bufferIndicatorCleanupRef.current = null;
     hoverPreviewCleanupRef.current?.();
@@ -2120,6 +2088,8 @@ export function Player({
     // visitor pressed Retry — fall through to /stream discovery so the
     // frame isn't a permanent black box.
     if (embedded && !(embedMissing && streamRetry > 0)) {
+      streamRequestIdRef.current += 1;
+      streamSignatureRef.current = '';
       setSrc('');
       setSubTracks([]);
       return;
@@ -2138,31 +2108,39 @@ export function Player({
     // server.
     failedServerKeysRef.current.clear();
     failedCandidateUrlsRef.current.clear();
-    // New episode: clear stale skip windows before either source lands
-    // (provider /stream or the AniSkip cache/refresh).
+    setShowEndedOverlay(false);
+
+    fetchAndSetAnimeSource();
+  }, [
+    animeId,
+    episode,
+    lang,
+    srcOverride,
+    srcOverrideType,
+    subsOverride,
+    headersOverride,
+    embedded,
+    embedMissing,
+    streamRetry,
+  ]);
+
+  // AniSkip is keyed by (animeId, episode, malId) independently of stream
+  // resolution so late-arriving malId metadata never re-resolves the stream
+  // or tears down the active ArtPlayer / HLS.js instance.
+  useEffect(() => {
+    skipRequestIdRef.current += 1;
     setAnirakuSkip({});
     skipSegmentsRef.current = { intro: null, outro: null };
     autoSkippedRef.current = { intro: false, outro: false };
     const clearedFailures = { intro: false, outro: false };
     autoSkipFailuresRef.current = clearedFailures;
     setAutoSkipFailures(clearedFailures);
-    setShowEndedOverlay(false);
 
-    fetchAndSetAnimeSource();
-    fetchAndProcessSkipTimes();
-  }, [
-    animeId,
-    episode,
-    lang,
-    malId,
-    srcOverride,
-    srcOverrideType,
-    subsOverride,
-    headersOverride,
-      embedded,
-    embedMissing,
-    streamRetry,
-  ]);
+    if (embedded && !(embedMissing && streamRetry > 0)) {
+      return;
+    }
+    void fetchAndProcessSkipTimes();
+  }, [animeId, episode, malId, embedded, embedMissing, streamRetry]);
 
   // One lookup per episode load, keyed like Aniraku's [animeId, epNumber]:
   // - signed-in → server-first: the `watch_history` reader
@@ -2348,13 +2326,16 @@ export function Player({
   // non-null slots when it lands — correct in either arrival order.
   async function fetchAndProcessSkipTimes() {
     if (!malId || !episode) return;
+    const requestId = ++skipRequestIdRef.current;
     type SkipWindow = { start: number; end: number };
     type SkipWindows = { intro?: SkipWindow; outro?: SkipWindow };
-    const merge = (incoming: SkipWindows) =>
+    const merge = (incoming: SkipWindows) => {
+      if (skipRequestIdRef.current !== requestId) return;
       setAnirakuSkip((prev) => ({
         intro: prev.intro ?? incoming.intro,
         outro: prev.outro ?? incoming.outro,
       }));
+    };
     const cacheKey = `aniraku-skip-v2:${malId}:${episode}`;
     try {
       const cached = localStorage.getItem(cacheKey);
@@ -2375,6 +2356,7 @@ export function Player({
         malId: malId.toString(),
         episodeNumber: String(episode),
       });
+      if (skipRequestIdRef.current !== requestId) return;
       const intro = response.results.find(({ skipType }) => skipType === 'op');
       const outro = response.results.find(({ skipType }) => skipType === 'ed');
       const data: SkipWindows = {
@@ -2409,20 +2391,34 @@ export function Player({
   function applyCandidate(c: PlaybackCandidate, auto = false) {
     // Playback URLs resolve against the PLAYBACK base (same-origin by
     // default; the backend directly on function-bypassing deployments).
-    setSrc(playbackUrl(c.url));
-    setSrcType(detectHls(c.url, c.type) ? 'hls' : 'mp4');
-    setSubTracks(
-      dedupeSubtitles(Array.isArray(c.subs) ? c.subs : []).map((t) => ({
+    const nextSrc = playbackUrl(c.url);
+    const nextSrcType: 'hls' | 'mp4' = detectHls(c.url, c.type) ? 'hls' : 'mp4';
+    const nextSubs = dedupeSubtitles(Array.isArray(c.subs) ? c.subs : []).map(
+      (t) => ({
         ...t,
         url: playbackUrl(t.url),
-      })),
+      }),
     );
-    // Headers MUST survive every path — the subtitle proxy answers
-    // 502 CDN_BLOCKED without them.
-    setStreamHeaders(c.headers ?? {});
+    const nextHeaders = c.headers ?? {};
+    const nextSignature = buildStreamSignature({
+      src: nextSrc,
+      srcType: nextSrcType,
+      subTracks: nextSubs,
+      streamHeaders: nextHeaders,
+    });
     // The prefetch pool fetches with the same CDN headers as the player.
     configureSegmentPool(c.headers ?? null);
     reportPlayingSource(c.url, auto);
+    if (streamSignatureRef.current === nextSignature) {
+      return;
+    }
+    streamSignatureRef.current = nextSignature;
+    setSrc(nextSrc);
+    setSrcType(nextSrcType);
+    setSubTracks(nextSubs);
+    // Headers MUST survive every path — the subtitle proxy answers
+    // 502 CDN_BLOCKED without them.
+    setStreamHeaders(nextHeaders);
   }
 
   // Playing-server identity (Watch#fallback display): exact-match the
@@ -2529,6 +2525,7 @@ export function Player({
   }
 
   async function fetchAndSetAnimeSource() {
+    const requestId = ++streamRequestIdRef.current;
     setSourceFailed(false);
     // Fresh discovery (episode/lang/override switch) — the next apply
     // always re-reports, even if the URL matches the previous stamp.
@@ -2544,6 +2541,7 @@ export function Player({
       } catch {
         // Playback can still proceed via the override below.
       }
+      if (streamRequestIdRef.current !== requestId) return;
       // Build the full quality candidate list from /stream: every
       // non-embed source, tagged with its provider quality label.
       const streamSources = Array.isArray(streamData?.sources)
@@ -3567,28 +3565,30 @@ export function Player({
             tooltip: 'Previous Episode',
             style: { width: '36px', margin: '0' },
             click: function () {
-              if (hasPrev) {
+              if (hasPrevRef.current) {
                 onPrevEpisodeRef.current();
               } else {
                 showToast('This is the first episode');
               }
             },
           },
-          ...(hasNext
-            ? [
-                {
-                  name: 'nextEpisode',
-                  position: 'left',
-                  index: 16,
-                  html: nextEpisodeControlHtml(),
-                  tooltip: 'Next Episode',
-                  style: { width: '36px', margin: '0' },
-                  click: function () {
-                    onNextEpisodeRef.current();
-                  },
-                },
-              ]
-            : []),
+          {
+            name: 'nextEpisode',
+            position: 'left',
+            index: 16,
+            html: nextEpisodeControlHtml(),
+            tooltip: 'Next Episode',
+            style: {
+              width: '36px',
+              margin: '0',
+              display: hasNextRef.current ? '' : 'none',
+            },
+            click: function () {
+              if (hasNextRef.current) {
+                onNextEpisodeRef.current();
+              }
+            },
+          },
           {
             // Reference embed layout: seek controls lead the right pill,
             // ahead of the tool buttons.
@@ -3906,11 +3906,13 @@ export function Player({
                 // viewport-size cap. The quality menu owns this policy.
                 capLevelToPlayerSize: false,
                 minAutoBitrate: 0,
-                // Unlimited cache profile: the forward buffer may grow for
-                // the whole title and nothing behind the playhead is evicted,
-                // so every seek replays from cache instead of re-downloading.
+                // Keep a responsive initial forward buffer (30s) and 90s back
+                // buffer by default, while allowing provider-specific policies
+                // (e.g. Kiwi) to override with larger reserves.
+                maxBufferLength: 30,
+                maxMaxBufferLength: 60,
+                backBufferLength: 90,
                 ...bufferPolicy,
-                ...HLS_PLAYBACK_CACHE,
                 startFragPrefetch: true,
                 lowLatencyMode: false,
                 appendInSequenceGaps: true,
@@ -4355,6 +4357,10 @@ export function Player({
                   // prefetch is best-effort — never disturb playback
                 }
               };
+              hls.on(HlsCtor.Events.LEVEL_LOADED, () => {
+                if (disposed || buildIdRef.current !== myBuildId) return;
+                warmUpcomingSegments();
+              });
               hls.on(HlsCtor.Events.FRAG_BUFFERED, () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
                 warmUpcomingSegments();
@@ -4853,7 +4859,7 @@ export function Player({
         // Auto-skip only once per segment and only when playback is actually
         // inside a verified interval. This prevents repeated jumps, false
         // positives at the beginning of an episode, and seek-loop behavior.
-        if (autoSkipRef.current) {
+        if (autoSkipRef.current && !art.video?.seeking) {
           const latestSegments = skipSegmentsRef.current;
           for (const type of ['intro', 'outro'] as const) {
             const segment = latestSegments[type];
@@ -5253,10 +5259,10 @@ export function Player({
       ) {
         presentedVideoEl.cancelVideoFrameCallback(presentedFrameHandle);
       }
-      // Rebuild/unmount: drop this build's keyboard listener — the next
-      // build re-attaches only after its own ArtPlayer instance exists, so
-      // there is never a listener without a player nor a stacked second one.
-      removePlayerKeydown();
+      // Rebuild/unmount: immediately tear down the previous player and HLS.js
+      // instance so two engines never download concurrently during async
+      // setup, and detach this build's keyboard listener.
+      destroyPlayer();
     };
   }, [
     isEmbedded,
@@ -5264,8 +5270,6 @@ export function Player({
     srcType,
     subTracks,
     streamHeaders,
-    hasNext,
-    hasPrev,
     forceMse,
     episode,
     animeId,
@@ -5273,6 +5277,16 @@ export function Player({
     removePlayerKeydown,
     setSubtitlePreference,
   ]);
+
+  // Keep Next Episode control visibility in sync without rebuilding ArtPlayer.
+  useEffect(() => {
+    const nextBtn = artMountRef.current?.querySelector<HTMLElement>(
+      '.art-control-nextEpisode',
+    );
+    if (nextBtn) {
+      nextBtn.style.display = hasNext ? '' : 'none';
+    }
+  }, [hasNext]);
 
   // Manual skip overlay inputs: prompt window start-2..end-0.5
   // hidden while auto-skip is armed unless the attempt already ran or failed.

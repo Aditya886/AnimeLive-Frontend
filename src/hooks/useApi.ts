@@ -50,7 +50,6 @@ export function proxiedMediaUrl(
 // Vite proxy only because localhost's Origin would be rejected.
 // The host is base64-encoded so it is not a plain literal in the bundle.
 const GRAPHQL_HOST_B64 =
-<<<<<<< HEAD
   (import.meta.env.VITE_GRAPHQL_HOST_B64 as string | undefined) || '';
 export const ANILIST_GRAPHQL = import.meta.env.DEV
   ? '/api/v1/graphql'
@@ -58,13 +57,6 @@ export const ANILIST_GRAPHQL = import.meta.env.DEV
     (GRAPHQL_HOST_B64
       ? `https://${atob(GRAPHQL_HOST_B64)}`
       : 'https://graphql.anilist.co');
-=======
-  (import.meta.env.VITE_GRAPHQL_HOST_B64 as string | undefined) ||
-  'Z3JhcGhxbC5hbmlyYWt1LnRlY2g=';
-export const ANILIST_GRAPHQL = import.meta.env.DEV
-  ? '/api/v1/graphql'
-  : `https://${atob(GRAPHQL_HOST_B64)}`;
->>>>>>> origin/main
 export const ANIRAKU_GRAPHQL_MIRROR = ANILIST_GRAPHQL;
 export const ANIRAKU_GRAPHQL_UNLIMITED = true;
 

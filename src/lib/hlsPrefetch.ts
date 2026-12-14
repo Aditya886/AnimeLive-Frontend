@@ -25,7 +25,7 @@
 //     exceeds the byte budget.
 
 const MAX_POOL_BYTES = 48 * 1024 * 1024; // ~48 MiB of pooled segments
-const DEFAULT_AHEAD_COUNT = 8;
+const DEFAULT_AHEAD_COUNT = 4;
 
 interface PoolEntry {
   promise: Promise<ArrayBuffer>;
@@ -111,7 +111,13 @@ function fetchIntoPool(
 ): void {
   if (pool.has(key)) return;
   const gen = generation;
-  const headers: Record<string, string> = { ...(activeHeaders ?? {}) };
+  // Proxied URLs already carry upstream headers in `?headers=...`; sending
+  // custom headers (e.g. Referer) on the fetch itself triggers CORS preflight
+  // OPTIONS requests that the proxy rejects.
+  const isProxied = url.includes('/api/v1/proxy');
+  const headers: Record<string, string> = isProxied
+    ? {}
+    : { ...(activeHeaders ?? {}) };
   if (rangeStart != null) {
     // hls.js byteRange is [start, end) — the end is EXCLUSIVE (its own
     // loader sends `bytes=start-(end-1)`). Match it byte-for-byte.

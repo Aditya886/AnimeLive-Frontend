@@ -22,10 +22,7 @@ import {
   getSessionUserId,
   subscribeToSession,
 } from '../../lib/sync';
-<<<<<<< HEAD
 import { fetchContinueWatching } from '../../lib/api/progress';
-=======
->>>>>>> origin/main
 
 // One rendered Continue Watching card (local native row or a
 // `watch_history` server row), normalized to the ContinueWatching
@@ -301,7 +298,6 @@ export const EpisodeCard: React.FC = () => {
         return;
       }
       ensureDataSync(userId);
-<<<<<<< HEAD
       Promise.allSettled([
         fetchServerHistoryRows(userId),
         fetchContinueWatching(),
@@ -329,11 +325,6 @@ export const EpisodeCard: React.FC = () => {
             }));
 
           setServerRows([...historyRows, ...extraFromProgress]);
-=======
-      fetchServerHistoryRows(userId)
-        .then((rows) => {
-          if (!cancelled) setServerRows(rows);
->>>>>>> origin/main
         })
         .catch(() => {
           // offline / unconfigured client — local cards stay visible

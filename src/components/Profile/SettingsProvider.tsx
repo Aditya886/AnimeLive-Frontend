@@ -6,12 +6,10 @@ import React, {
   ReactNode,
 } from 'react';
 
-<<<<<<< HEAD
 import { getSessionUserId, subscribeToSession } from '../../lib/sync';
 import { getUserSetting, putUserSetting } from '../../lib/api/settings';
-=======
+
 // Storage consistency
->>>>>>> origin/main
 //
 // Centralizes every preference in ONE namespaced JSON record:
 //
@@ -338,7 +336,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   // Full stored payload kept in state; the exposed value is mapped below.
   const [stored, setStored] = useState<StoredSettings>(buildStoredSettings);
 
-<<<<<<< HEAD
   // Hydrate cloud preferences on login from /api/v1/settings/preferences
   useEffect(() => {
     let cancelled = false;
@@ -354,9 +351,6 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
         });
     });
   }, []);
-
-=======
->>>>>>> origin/main
   useEffect(() => {
     // Persist into the unified record:
     // merge-write over the FRESH record (not a blind replace) so unknown
@@ -377,15 +371,11 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     } catch {
       // storage unavailable
     }
-<<<<<<< HEAD
-
     if (!getSessionUserId()) return;
     const timer = window.setTimeout(() => {
       void putUserSetting('preferences', stored).catch(() => {});
     }, 800);
     return () => clearTimeout(timer);
-=======
->>>>>>> origin/main
   }, [stored]);
 
   const setSettings = (

@@ -10,16 +10,11 @@
 //     average of the user's episode ratings becomes the pushed score).
 // Guests keep ratings in localStorage under the
 // `aniraku-episode-ratings-{animeId}` key.
-<<<<<<< HEAD
 import { ApiError, apiRequest } from './api/client';
 import {
   getAnimeRatings,
   postEpisodeRating,
 } from './api/ratings';
-=======
-import { supabase } from './supabase';
-import { API_BASE } from './apiBase';
->>>>>>> origin/main
 
 export const EPISODE_RATINGS_LS_KEY = 'aniraku-episode-ratings';
 
@@ -99,45 +94,12 @@ export async function mergeGuestRatingsOnLogin(
   return merged;
 }
 
-<<<<<<< HEAD
-=======
-async function authHeaders(
-  extra: Record<string, string> = {},
-): Promise<Record<string, string>> {
-  try {
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    return {
-      ...extra,
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
-  } catch {
-    return { ...extra };
-  }
-}
-
->>>>>>> origin/main
 /** Own ratings for one anime: `{ [episode_number]: score }` or null. */
 export async function fetchEpisodeRatings(
   animeId: string | number,
 ): Promise<Record<number, number> | null> {
   try {
-<<<<<<< HEAD
     return await getAnimeRatings(animeId);
-=======
-    const res = await fetch(`${API_BASE}/api/v1/anime/${animeId}/ratings`, {
-      cache: 'no-store',
-      headers: await authHeaders(),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      ratings?: Array<{ episode_number: number; score: number }>;
-    } | null;
-    if (!data?.ratings) return null;
-    return Object.fromEntries(
-      data.ratings.map((r) => [Number(r.episode_number), Number(r.score)]),
-    );
->>>>>>> origin/main
   } catch {
     return null;
   }
@@ -150,33 +112,18 @@ export async function saveEpisodeRating(
   score: number,
 ): Promise<boolean> {
   try {
-<<<<<<< HEAD
     await postEpisodeRating(animeId, episode, score);
     return true;
-=======
-    const res = await fetch(
-      `${API_BASE}/api/v1/anime/${animeId}/episode/${episode}/rating`,
-      {
-        method: 'POST',
-        headers: await authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ score }),
-      },
-    );
-    return res.ok;
->>>>>>> origin/main
   } catch {
     return false;
   }
 }
 
-<<<<<<< HEAD
-=======
 /**
  * Push a 1-10 anime score to a connected provider. Both MAL and AniList only
  * support an anime-level score — callers pass the average of the user's
  * episode ratings (see `averageRating`).
  */
->>>>>>> origin/main
 export async function updateSyncScore({
   provider,
   animeId,
@@ -187,7 +134,6 @@ export async function updateSyncScore({
   score: number;
 }): Promise<{ ok: boolean; error?: string }> {
   try {
-<<<<<<< HEAD
     await apiRequest('/api/v1/sync/score', {
       method: 'PUT',
       body: { provider, animeId, score },
@@ -197,17 +143,6 @@ export async function updateSyncScore({
     if (err instanceof ApiError) {
       return { ok: false, error: err.message };
     }
-=======
-    const res = await fetch(`${API_BASE}/api/v1/sync/score`, {
-      method: 'PUT',
-      headers: await authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ provider, animeId, score }),
-    });
-    if (res.ok) return { ok: true };
-    const data = (await res.json().catch(() => ({}))) as { error?: string } | null;
-    return { ok: false, error: data?.error || `HTTP ${res.status}` };
-  } catch (err) {
->>>>>>> origin/main
     return { ok: false, error: (err as Error)?.message || 'network error' };
   }
 }

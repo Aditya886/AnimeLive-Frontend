@@ -10,9 +10,11 @@
 /* Main shell wrapper — independent of the floating sidebar */
 .appShellBody {
   min-height: 100vh;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   margin-left: 0;
+  overflow-x: clip;
 }
 
 .appMain {
@@ -438,6 +440,25 @@
   box-shadow: 12px 0 40px rgba(0, 0, 0, 0.65);
 }
 
+.mobileDrawerPanel .sidebarSectionLabel {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--global-text-muted, #9cafc1);
+  padding: 0.25rem 0.75rem 0.45rem;
+}
+
+.mobileDrawerPanel .sidebarNavItem {
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+}
+
 .mobileDrawerPanel .sidebarNavLabel {
   opacity: 1;
 }
@@ -450,6 +471,21 @@
 
   .headerMenuBtn {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 768px) {
+  .headerMenuBtn {
+    display: none;
+  }
+
+  .appMain {
+    padding: calc(var(--shell-header-h) + 0.75rem) 0.75rem
+      calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .appMain--home {
+    padding-top: 0;
   }
 }
 
@@ -468,13 +504,5 @@
 
   .headerBtnSignup {
     padding: 0 0.75rem;
-  }
-
-  .appMain {
-    padding: calc(var(--shell-header-h) + 0.75rem) 0.75rem 5.5rem;
-  }
-
-  .appMain--home {
-    padding-top: 0;
   }
 }

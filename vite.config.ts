@@ -41,7 +41,7 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
     proxyReq.setHeader('user-agent', BROWSER_UA);
     if (process.env.BACKEND_INTERNAL_TOKEN) {
       proxyReq.setHeader(
-        'x-aniraku-internal',
+        'x-animelive-internal',
         process.env.BACKEND_INTERNAL_TOKEN,
       );
     }
@@ -150,6 +150,7 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
     ],
 
     build: {
+      sourcemap: false,
       chunkSizeWarningLimit: 2000, // Control the size before showing a warning for chunk size
       outDir: 'dist', // Specify your desired output directory
       // Vite's modern default can emit syntax newer than older iPhones

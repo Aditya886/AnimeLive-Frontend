@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LuBookmark,
@@ -36,6 +36,20 @@ export const MobileNavigation = ({
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const hidden = isHiddenRoute(pathname);
+  const [hasBottomNav, setHasBottomNav] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(max-width: 768px)').matches
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const update = () => setHasBottomNav(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     document.body.classList.toggle('has-bottom-nav', !hidden);
@@ -63,6 +77,11 @@ export const MobileNavigation = ({
     { key: 'trending', label: 'Trending', icon: LuFlame, to: '/trending' },
     { key: 'watchlist', label: 'Watchlist', icon: LuBookmark, to: '/lists' },
   ];
+  const bottomTabKeys = new Set(bottomTabs.map((tab) => tab.key));
+  const drawerPrimaryItems =
+    hasBottomNav && !hidden
+      ? PRIMARY_SIDEBAR_ITEMS.filter((item) => !bottomTabKeys.has(item.key))
+      : PRIMARY_SIDEBAR_ITEMS;
 
   return (
     <>
@@ -89,18 +108,18 @@ export const MobileNavigation = ({
             >
               <Link
                 to='/'
-                className='sidebarBrandLink'
+                className='headerBrandLink'
                 onClick={onCloseDrawer}
               >
                 <img
                   src={BRAND_LOGO}
                   alt='AnimeLive'
-                  className='sidebarBrandLogo'
+                  className='headerBrandLogo'
                   width={28}
                   height={28}
                 />
-                <span className='sidebarBrandName'>
-                  Anime<span className='sidebarBrandDot'>Live</span>
+                <span>
+                  Anime<span className='headerBrandAccent'>Live</span>
                 </span>
               </Link>
               <button
@@ -113,9 +132,11 @@ export const MobileNavigation = ({
               </button>
             </div>
 
-            <div className='sidebarSectionLabel'>Discover</div>
+            <div className='sidebarSectionLabel'>
+              {hasBottomNav && !hidden ? 'More' : 'Discover'}
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {PRIMARY_SIDEBAR_ITEMS.map((item) => {
+              {drawerPrimaryItems.map((item) => {
                 const Icon = item.icon;
                 const active = isNavItemActive(item, pathname, hash);
                 return (

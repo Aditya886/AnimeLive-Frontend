@@ -26,6 +26,7 @@ import { AuthProvider } from './client/useAuth';
 import { AuthProvider as SupabaseAuthProvider } from './providers/AuthProvider';
 import ReactGA from 'react-ga4';
 import { initDevtoolsTaunt } from './lib/devtoolsTaunt';
+import { initInspectionDeterrent } from './lib/inspectionDeterrent';
 import { runNewEpisodeNotifications, subscribeToSession } from './lib/sync';
 import { Toaster } from './components/Toaster';
 import { InstallPrompt } from './components/InstallPrompt';
@@ -132,9 +133,10 @@ function App() {
     }
   }, [measurementId]);
 
-  // The devtools greeter — fires once per page load.
+  // The devtools greeter + optional casual inspection deterrent.
   useEffect(() => {
     initDevtoolsTaunt();
+    return initInspectionDeterrent();
   }, []);
 
   // NEW-EPISODE NOTIFICATION CHECK — app-wide (was Home-only: users who

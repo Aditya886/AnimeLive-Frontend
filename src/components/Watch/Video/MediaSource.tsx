@@ -13,7 +13,6 @@ import {
 } from 'react-icons/fa';
 import { FaFilm } from 'react-icons/fa6';
 import { ReportModal } from '../ReportModal';
-import DownloadDialog from './DownloadDialog';
 
 // MediaSource — episode bar plus server/language dropdowns.
 // Server/language selection is keyed `${lang}:${name}` so the SAME backend
@@ -677,7 +676,6 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
   episodeDescription,
   airingTime,
   nextEpisodenumber,
-  seriesTitle,
   serversSub = [],
   serversDub = [],
   selectedServer = '',
@@ -687,7 +685,6 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
   dubEpisodeCount,
   episodeFiller = false,
   anilistId,
-  titleSlug,
   serversReady = true,
   activeServerKey = null,
   autoPlaying = false,
@@ -696,7 +693,6 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
     'idle' | 'copying' | 'copied' | 'error'
   >('idle');
   const [reportOpen, setReportOpen] = useState(false);
-  const [downloadOpen, setDownloadOpen] = useState(false);
 
   const directSub = serversSub.filter((s: any) => !isEmbedServer(s));
   const directDub = serversDub.filter((s: any) => !isEmbedServer(s));
@@ -794,79 +790,6 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
       ? selectedServer
       : serverKey(currentLang, langServers[0]?.name ?? '');
   const displayServerKey = activeServerKey ?? fallbackServerKey;
-
-  // The download follows playback: the direct HLS URL of the server the
-  // user is actually watching (first non-embed source of the active row),
-  // per language so the dialog's Sub/Dub radio can offer both pools.
-  const activeRowFor = (l: 'sub' | 'dub'): any => {
-    const poolRows = l === 'dub' ? serversDub : serversSub;
-    const directRows = poolRows.filter((s: any) => !isEmbedServer(s));
-    return (
-      poolRows.find(
-        (s: any) => serverKey(l, s?.name) === displayServerKey,
-      ) ?? directRows[0]
-    );
-  };
-  const watchedSourceFor = (l: 'sub' | 'dub'): string | null => {
-    return (
-      (activeRowFor(l)?.sources ?? []).find(
-        (x: any) => x?.url && x?.type !== 'embed',
-      )?.url ?? null
-    );
-  };
-  const qualityOptionsFor = (l: 'sub' | 'dub'): { url: string; label: string }[] => {
-    const byQuality = new Map<string, string>();
-    for (const x of activeRowFor(l)?.sources ?? []) {
-      if (!x?.url || x?.type === 'embed') continue;
-      const label = String(x?.quality || '').toLowerCase();
-      if (!/^\d{3,4}p?$/.test(label)) continue;
-      if (!byQuality.has(label)) byQuality.set(label, x.url);
-    }
-    return [...byQuality.entries()].map(([label, url]) => ({ url, label }));
-  };
-  // Same subtitle list the player mounts — these are the files that actually
-  // resolve for the watched server.
-  const subtitlesFor = (
-    l: 'sub' | 'dub',
-  ): { label: string; language?: string; url: string }[] => {
-    const seen = new Set<string>();
-    const out: { label: string; language?: string; url: string }[] = [];
-    for (const x of activeRowFor(l)?.sources ?? []) {
-      for (const sub of x?.subtitles ?? []) {
-        if (!sub?.url || /thumbnail|preview/i.test(sub.url)) continue;
-        if (seen.has(sub.url)) continue;
-        seen.add(sub.url);
-        out.push({
-          label: sub.label || sub.lang || 'Subtitles',
-          language:
-            typeof sub.lang === 'string' && sub.lang.length <= 3
-              ? sub.lang
-              : undefined,
-          url: sub.url,
-        });
-      }
-    }
-    return out;
-  };
-  const headersFor = (
-    l: 'sub' | 'dub',
-  ): Record<string, string> | null => activeRowFor(l)?.headers ?? null;
-  const preferredSource = {
-    sub: watchedSourceFor('sub'),
-    dub: watchedSourceFor('dub'),
-  };
-  const qualitySources = {
-    sub: qualityOptionsFor('sub'),
-    dub: qualityOptionsFor('dub'),
-  };
-  const downloadHeaders = {
-    sub: headersFor('sub'),
-    dub: headersFor('dub'),
-  };
-  const downloadSubtitles = {
-    sub: subtitlesFor('sub'),
-    dub: subtitlesFor('dub'),
-  };
 
   const handleLanguageChange = (value: string) => {
     const next = value === 'dub' ? 'dub' : 'sub';
@@ -1050,12 +973,29 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
                 </LinkButton>
                 <LinkButton
                   type='button'
-                  onClick={() => setDownloadOpen(true)}
-                  disabled={!anilistId || !episodeId}
-                  title='Download this episode'
+                  disabled
+                  aria-disabled='true'
+                  title='Download is coming soon'
+                  style={{ opacity: 0.65, cursor: 'not-allowed' }}
                 >
                   <FaDownload aria-hidden='true' />
                   Download
+                  <span
+                    style={{
+                      marginLeft: '0.25rem',
+                      padding: '0.1rem 0.42rem',
+                      borderRadius: '999px',
+                      fontSize: '0.65rem',
+                      fontWeight: 700,
+                      lineHeight: 1.2,
+                      whiteSpace: 'nowrap',
+                      background: 'rgba(124, 179, 225, 0.14)',
+                      color: '#7CB3E1',
+                      border: '1px solid rgba(124, 179, 225, 0.35)',
+                    }}
+                  >
+                    Coming Soon
+                  </span>
                 </LinkButton>
                 <LinkButton type='button' onClick={handleShareClick} title='Share'>
                   <FaShare aria-hidden='true' />
@@ -1094,19 +1034,6 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
         providers={providerKeys}
         downloadProviders={downloadProviderKeys}
         anilistId={anilistId}
-      />
-      <DownloadDialog
-        isVisible={downloadOpen}
-        onClose={() => setDownloadOpen(false)}
-        anilistId={anilistId}
-        episodeNumber={episodeId ? Number(episodeId) : undefined}
-        titleSlug={titleSlug || 'anime'}
-        seriesTitle={seriesTitle}
-        currentLang={currentLang}
-        preferredSource={preferredSource}
-        headers={downloadHeaders}
-        subtitles={downloadSubtitles}
-        qualitySources={qualitySources}
       />
     </UpdatedContainer>
   );

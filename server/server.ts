@@ -4,6 +4,7 @@ import os from 'os';
 import bodyParser from 'body-parser';
 
 const app = express();
+app.disable('x-powered-by');
 
 // Environment Configuration (frontend on :3000)
 const PORT = process.env.VITE_PORT || process.env.PORT || 3000;
@@ -37,10 +38,11 @@ app.use((req, res, next) => {
     'Content-Type, Authorization, Range',
   );
   res.setHeader('Vary', 'Origin');
-  // Basic hardening (mirrors Aniraku SecurityHeaders intent)
+  // Basic hardening (mirrors SecurityHeaders intent)
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (req.method === 'OPTIONS') {
     res.status(204).end();
     return;

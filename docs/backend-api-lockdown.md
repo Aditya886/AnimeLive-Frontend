@@ -36,7 +36,7 @@ proxy_misconfigured` — they fail closed rather than guess.
    enforces when its env var is present (snippet below). Deploy —
    nothing changes yet.
 2. **Frontend: set `BACKEND_ORIGIN` + `BACKEND_INTERNAL_TOKEN`** in CF
-   Pages and deploy. The proxy now sends `x-aniraku-internal` on every
+   Pages and deploy. The proxy now sends `x-animelive-internal` on every
    forwarded request. (Browsers can't send it themselves — it's added
    server-side from an encrypted env var.)
 3. **Backend: set the same token** in the backend's env and redeploy.
@@ -60,7 +60,7 @@ proxy_misconfigured` — they fail closed rather than guess.
 const INTERNAL_TOKEN = process.env.BACKEND_INTERNAL_TOKEN;
 app.use('/api/v1', (req, res, next) => {
   if (!INTERNAL_TOKEN) return next(); // inactive until Phase 3
-  if (req.get('x-aniraku-internal') !== INTERNAL_TOKEN) {
+  if (req.get('x-animelive-internal') !== INTERNAL_TOKEN) {
     return res.status(403).json({ error: 'forbidden' });
   }
   next();
@@ -102,10 +102,10 @@ the last gap — a follow-up if you want it.
 ## Belt-and-suspenders: Cloudflare WAF on the backend zone
 
 On the `api.<host>` zone, add a WAF custom rule: **Block** when
-`http.request.headers["x-aniraku-internal"] ne <token>` (the token lives
+`http.request.headers["x-animelive-internal"] ne <token>` (the token lives
 in the WAF expression, visible only to zone admins). This drops
 token-less traffic at the edge before it ever reaches your backend
-process, and covers the `x-aniraku-internal` header case even if the
+process, and covers the `x-animelive-internal` header case even if the
 backend app is ever exposed without its middleware.
 
 Also enable, on the same zone: Bot Fight Mode / the managed "Block AI

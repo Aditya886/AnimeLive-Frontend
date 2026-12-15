@@ -265,6 +265,10 @@ export type PlayerProps = {
     lang: 'sub' | 'dub';
     auto: boolean;
   }) => void;
+  // Set by PersistentPlayerProvider when the user navigates away from /watch
+  // while playback is active: activates ArtPlayer's built-in mini screen.
+  floatingOffRoute?: boolean;
+  onMiniDismiss?: () => void;
 };
 
 type PlaybackCandidate = {
@@ -1585,6 +1589,8 @@ export function Player({
   selectedServer = '',
   onSelectServer,
   onPlayingSource,
+  floatingOffRoute = false,
+  onMiniDismiss,
 }: PlayerProps) {
   // ── bridge state: embedded-iframe progress/ended machine
   // + single-transition lock so double-ended events can't stack auto-next.
@@ -1983,6 +1989,71 @@ export function Player({
   // Dedupe stamp for the report above — reset on every fresh discovery
   // (episode/lang/override switch) so the new episode always re-reports.
   const lastPlayReportRef = useRef('');
+  const floatingOffRouteRef = useRef(floatingOffRoute);
+  const onMiniDismissRef = useRef(onMiniDismiss);
+  const scrollPipDismissedRef = useRef(false);
+  const autoEnteredPipRef = useRef(false);
+  floatingOffRouteRef.current = floatingOffRoute;
+  onMiniDismissRef.current = onMiniDismiss;
+
+  useEffect(() => {
+    const art = artInstanceRef.current;
+    if (!art || art.isDestroy) return;
+    if (floatingOffRoute) {
+      if (
+        art.video &&
+        !art.video.paused &&
+        !art.video.ended &&
+        !isVideoInNativePip(art.video)
+      ) {
+        autoEnteredPipRef.current = true;
+        void safeEnterNativePip(art.video);
+      }
+    } else if (autoEnteredPipRef.current && isVideoInNativePip(art.video)) {
+      autoEnteredPipRef.current = false;
+      void safeExitNativePip(art.video);
+    }
+  }, [floatingOffRoute]);
+
+  // Auto-activate native Picture-in-Picture when scrolling past the player
+  // while playing, and exit it when scrolling back into view.
+  useEffect(() => {
+    const mountEl = artMountRef.current;
+    if (IS_MOBILE || !mountEl || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        const art = artInstanceRef.current;
+        if (!entry || !art || art.isDestroy || !art.video) return;
+
+        if (!entry.isIntersecting) {
+          if (
+            !scrollPipDismissedRef.current &&
+            !floatingOffRouteRef.current &&
+            !art.video.paused &&
+            !art.video.ended &&
+            !isVideoInNativePip(art.video)
+          ) {
+            autoEnteredPipRef.current = true;
+            void safeEnterNativePip(art.video);
+          }
+        } else {
+          scrollPipDismissedRef.current = false;
+          if (autoEnteredPipRef.current && isVideoInNativePip(art.video)) {
+            autoEnteredPipRef.current = false;
+            void safeExitNativePip(art.video);
+          }
+        }
+      },
+      { threshold: 0.15 },
+    );
+
+    observer.observe(mountEl);
+    return () => observer.disconnect();
+  }, []);
 
   // Subtitle preference setter (ref-only state): persists, then restyles the
   // live captions immediately — no React re-render needed for styling.
@@ -3482,9 +3553,9 @@ export function Player({
         // support so unsupported browsers do not fail on requestPictureInPicture.
         pip: isNativePipSupported() && !IS_IOS && !IS_TV,
         autoSize: false,
-        // Minimizing into a floating corner fights the mobile UI (and iOS
-        // scroll-locking); on desktop it is a nice touch.
-        autoMini: !IS_MOBILE,
+        // Disable ArtPlayer's built-in DOM mini popup (.art-mini-popup);
+        // native browser Picture-in-Picture handles mini-player mode instead.
+        autoMini: false,
         fullscreen: true,
         // Web fullscreen stays available programmatically but the reference
         // embed ships no second fullscreen button; keep the bar identical.
@@ -4818,6 +4889,18 @@ export function Player({
           document.documentElement.classList.remove('body-hidden');
           window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' });
         }
+      });
+
+      const onLeaveNativePip = () => {
+        autoEnteredPipRef.current = false;
+        scrollPipDismissedRef.current = true;
+        if (floatingOffRouteRef.current) {
+          onMiniDismissRef.current?.();
+        }
+      };
+      art.video?.addEventListener('leavepictureinpicture', onLeaveNativePip);
+      art.once('destroy', () => {
+        art.video?.removeEventListener('leavepictureinpicture', onLeaveNativePip);
       });
 
       // P0: the banner poster must never trap the control strip. Hide the

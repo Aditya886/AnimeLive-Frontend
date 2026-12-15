@@ -4,25 +4,24 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
-import { LuMaximize2, LuPictureInPicture2, LuX } from 'react-icons/lu';
 import { Player, type PlayerProps } from '../components/Watch/Video/Player';
-import {
-  isNativePipSupported,
-  isVideoInNativePip,
-  safeEnterNativePip,
-  safeExitNativePip,
-} from '../lib/pipUtils';
+import { isVideoInNativePip, safeExitNativePip } from '../lib/pipUtils';
 
 interface ActivePlayerSession {
   props: PlayerProps;
   watchPath: string;
   hasPlaybackStarted: boolean;
+}
+
+interface PlayerStoreState {
+  session: ActivePlayerSession | null;
+  isAttached: boolean;
 }
 
 interface PersistentPlayerContextValue {
@@ -33,7 +32,6 @@ interface PersistentPlayerContextValue {
   ) => void;
   updateWatchProps: (props: PlayerProps, watchPath: string) => void;
   detachWatchSlot: (slotEl: HTMLElement) => void;
-  closeFloatingPlayer: () => Promise<void>;
 }
 
 const PersistentPlayerContext =
@@ -58,12 +56,124 @@ function resumeIfReparentPaused(
   });
 }
 
+function propsDiffer(
+  a: ActivePlayerSession | null,
+  nextProps: PlayerProps,
+  nextPath: string,
+): boolean {
+  if (!a) return true;
+  if (a.watchPath !== nextPath) return true;
+  const prev = a.props;
+  return (
+    prev.animeId !== nextProps.animeId ||
+    prev.episode !== nextProps.episode ||
+    prev.lang !== nextProps.lang ||
+    prev.malId !== nextProps.malId ||
+    prev.banner !== nextProps.banner ||
+    prev.poster !== nextProps.poster ||
+    prev.suppressPoster !== nextProps.suppressPoster ||
+    prev.srcOverride !== nextProps.srcOverride ||
+    prev.srcOverrideType !== nextProps.srcOverrideType ||
+    prev.subsOverride !== nextProps.subsOverride ||
+    prev.headersOverride !== nextProps.headersOverride ||
+    prev.animeTitle !== nextProps.animeTitle ||
+    prev.hasPrev !== nextProps.hasPrev ||
+    prev.hasNext !== nextProps.hasNext ||
+    prev.lightsOn !== nextProps.lightsOn ||
+    prev.embedded !== nextProps.embedded ||
+    prev.embeddedUrl !== nextProps.embeddedUrl ||
+    prev.aspectRatio !== nextProps.aspectRatio ||
+    prev.selectedServer !== nextProps.selectedServer ||
+    prev.serversSub !== nextProps.serversSub ||
+    prev.serversDub !== nextProps.serversDub
+  );
+}
+
+interface StoreHandle {
+  getState: () => PlayerStoreState;
+  subscribe: (listener: () => void) => () => void;
+  setState: (updater: (prev: PlayerStoreState) => PlayerStoreState) => void;
+}
+
+function PersistentPlayerOutlet({
+  hostElement,
+  store,
+  floatingDockRef,
+  closeFloatingPlayer,
+}: {
+  hostElement: HTMLDivElement | null;
+  store: StoreHandle;
+  floatingDockRef: React.RefObject<HTMLDivElement | null>;
+  closeFloatingPlayer: () => Promise<void>;
+}) {
+  const [state, setState] = useState<PlayerStoreState>(() => store.getState());
+
+  useEffect(() => {
+    setState(store.getState());
+    return store.subscribe(() => {
+      setState(store.getState());
+    });
+  }, [store]);
+
+  const handlePlaybackStarted = useCallback(() => {
+    const current = store.getState();
+    if (current.session && !current.session.hasPlaybackStarted) {
+      store.setState((prev) =>
+        prev.session
+          ? {
+              ...prev,
+              session: { ...prev.session, hasPlaybackStarted: true },
+            }
+          : prev,
+      );
+    }
+    current.session?.props.onPlaybackStart?.();
+  }, [store]);
+
+  const handleMiniDismiss = useCallback(() => {
+    void closeFloatingPlayer();
+  }, [closeFloatingPlayer]);
+
+  const { session, isAttached } = state;
+  const floatingOffRoute = Boolean(
+    session && !isAttached && !session.props.embedded,
+  );
+
+  return (
+    <>
+      <div
+        ref={floatingDockRef}
+        aria-hidden='true'
+        style={{
+          position: 'fixed',
+          width: 0,
+          height: 0,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+          opacity: 0,
+        }}
+      />
+
+      {hostElement && session
+        ? createPortal(
+            <Player
+              {...session.props}
+              onPlaybackStart={handlePlaybackStarted}
+              floatingOffRoute={floatingOffRoute}
+              onMiniDismiss={handleMiniDismiss}
+            />,
+            hostElement,
+          )
+        : null}
+    </>
+  );
+}
+
 export function PersistentPlayerProvider({
   children,
 }: {
   children: ReactNode;
 }) {
-  const navigate = useNavigate();
   const [hostElement] = useState<HTMLDivElement | null>(() => {
     if (typeof document === 'undefined') return null;
     const el = document.createElement('div');
@@ -75,80 +185,115 @@ export function PersistentPlayerProvider({
 
   const floatingDockRef = useRef<HTMLDivElement | null>(null);
   const attachedSlotRef = useRef<HTMLElement | null>(null);
-  const [session, setSession] = useState<ActivePlayerSession | null>(null);
-  const [isAttached, setIsAttached] = useState(false);
-  const [nativePipActive, setNativePipActive] = useState(false);
+  const stateRef = useRef<PlayerStoreState>({
+    session: null,
+    isAttached: false,
+  });
+  const listenersRef = useRef(new Set<() => void>());
+
+  const store = useMemo<StoreHandle>(
+    () => ({
+      getState: () => stateRef.current,
+      subscribe: (listener) => {
+        listenersRef.current.add(listener);
+        return () => {
+          listenersRef.current.delete(listener);
+        };
+      },
+      setState: (updater) => {
+        const next = updater(stateRef.current);
+        if (next === stateRef.current) return;
+        stateRef.current = next;
+        listenersRef.current.forEach((listener) => listener());
+      },
+    }),
+    [],
+  );
 
   const attachWatchSlot = useCallback(
     (props: PlayerProps, slotEl: HTMLElement, watchPath: string) => {
       attachedSlotRef.current = slotEl;
-      setIsAttached(true);
-      setSession((prev) => ({
-        props,
-        watchPath,
-        hasPlaybackStarted: prev?.hasPlaybackStarted ?? false,
-      }));
-
       if (hostElement && hostElement.parentElement !== slotEl) {
         const video = getActiveVideo(hostElement);
         const wasPlaying = Boolean(video && !video.paused && !video.ended);
         slotEl.appendChild(hostElement);
         resumeIfReparentPaused(video, wasPlaying);
       }
+
+      store.setState((prev) => ({
+        isAttached: true,
+        session: {
+          props,
+          watchPath,
+          hasPlaybackStarted: prev.session?.hasPlaybackStarted ?? false,
+        },
+      }));
     },
-    [hostElement],
+    [hostElement, store],
   );
 
   const updateWatchProps = useCallback(
     (props: PlayerProps, watchPath: string) => {
-      setSession((prev) => {
-        if (!prev) {
-          return { props, watchPath, hasPlaybackStarted: false };
+      store.setState((prev) => {
+        if (!propsDiffer(prev.session, props, watchPath)) {
+          return prev;
         }
         const episodeChanged =
-          prev.props.animeId !== props.animeId ||
-          prev.props.episode !== props.episode;
+          prev.session?.props.animeId !== props.animeId ||
+          prev.session?.props.episode !== props.episode;
         return {
-          props,
-          watchPath,
-          hasPlaybackStarted: episodeChanged ? false : prev.hasPlaybackStarted,
+          ...prev,
+          session: {
+            props,
+            watchPath,
+            hasPlaybackStarted: episodeChanged
+              ? false
+              : (prev.session?.hasPlaybackStarted ?? false),
+          },
         };
       });
     },
-    [],
+    [store],
   );
 
   const detachWatchSlot = useCallback(
     (slotEl: HTMLElement) => {
       if (attachedSlotRef.current !== slotEl) return;
       attachedSlotRef.current = null;
-      setIsAttached(false);
 
       const video = getActiveVideo(hostElement);
       const wasPlaying = Boolean(video && !video.paused && !video.ended);
       const hasProgressed = Boolean(video && video.currentTime > 0);
       const inPip = isVideoInNativePip(video);
 
-      setSession((prev) => {
-        if (!prev || prev.props.embedded) {
-          return null;
-        }
-        if (!prev.hasPlaybackStarted && !wasPlaying && !hasProgressed && !inPip) {
-          return null;
-        }
-        return {
-          ...prev,
-          hasPlaybackStarted: true,
-        };
-      });
-
       const dock = floatingDockRef.current;
       if (hostElement && dock && hostElement.parentElement !== dock) {
         dock.appendChild(hostElement);
         resumeIfReparentPaused(video, wasPlaying);
       }
+
+      store.setState((prev) => {
+        if (!prev.session || prev.session.props.embedded) {
+          return { isAttached: false, session: null };
+        }
+        if (
+          !prev.session.hasPlaybackStarted &&
+          !wasPlaying &&
+          !hasProgressed &&
+          !inPip
+        ) {
+          return { isAttached: false, session: null };
+        }
+        return {
+          isAttached: false,
+          session: {
+            ...prev.session,
+            hasPlaybackStarted: true,
+          },
+        };
+      });
     },
-    [hostElement],
+    [hostElement, store],
   );
 
   const closeFloatingPlayer = useCallback(async () => {
@@ -161,147 +306,27 @@ export function PersistentPlayerProvider({
         // already detached
       }
     }
-    setNativePipActive(false);
-    setSession(null);
-  }, [hostElement]);
+    store.setState((prev) => ({ ...prev, session: null }));
+  }, [hostElement, store]);
 
-  // Synchronize native browser Picture-in-Picture events with React state
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const onEnterPip = (event: Event) => {
-      const video = getActiveVideo(hostElement);
-      if (!video || event.target === video) {
-        setNativePipActive(true);
-      }
-    };
-    const onLeavePip = (event: Event) => {
-      const video = getActiveVideo(hostElement);
-      if (!video || event.target === video) {
-        setNativePipActive(false);
-      }
-    };
-    document.addEventListener('enterpictureinpicture', onEnterPip, true);
-    document.addEventListener('leavepictureinpicture', onLeavePip, true);
-    return () => {
-      document.removeEventListener('enterpictureinpicture', onEnterPip, true);
-      document.removeEventListener('leavepictureinpicture', onLeavePip, true);
-    };
-  }, [hostElement]);
-
-  const handleToggleNativePip = useCallback(async () => {
-    const video = getActiveVideo(hostElement);
-    if (isVideoInNativePip(video)) {
-      await safeExitNativePip(video);
-    } else {
-      await safeEnterNativePip(video);
-    }
-  }, [hostElement]);
-
-  const handlePlaybackStarted = useCallback(() => {
-    setSession((prev) =>
-      prev ? { ...prev, hasPlaybackStarted: true } : prev,
-    );
-    session?.props.onPlaybackStart?.();
-  }, [session]);
-
-  const isFloatingVisible = Boolean(
-    session && !isAttached && !session.props.embedded,
+  const contextValue = useMemo<PersistentPlayerContextValue>(
+    () => ({
+      attachWatchSlot,
+      updateWatchProps,
+      detachWatchSlot,
+    }),
+    [attachWatchSlot, updateWatchProps, detachWatchSlot],
   );
-  const pipSupported = isNativePipSupported();
 
   return (
-    <PersistentPlayerContext.Provider
-      value={{
-        attachWatchSlot,
-        updateWatchProps,
-        detachWatchSlot,
-        closeFloatingPlayer,
-      }}
-    >
+    <PersistentPlayerContext.Provider value={contextValue}>
       {children}
-
-      <div
-        className='persistentMiniPlayer'
-        data-visible={isFloatingVisible ? 'true' : 'false'}
-        aria-hidden={!isFloatingVisible}
-        style={
-          isFloatingVisible
-            ? undefined
-            : {
-                position: 'fixed',
-                width: 0,
-                height: 0,
-                overflow: 'hidden',
-                pointerEvents: 'none',
-                opacity: 0,
-              }
-        }
-      >
-        {isFloatingVisible && session && (
-          <div className='persistentMiniHeader'>
-            <button
-              type='button'
-              className='persistentMiniTitle'
-              onClick={() => navigate(session.watchPath)}
-              title='Return to watch page'
-            >
-              {session.props.animeTitle || 'Now Playing'}
-              {session.props.episode ? ` • Ep ${session.props.episode}` : ''}
-            </button>
-            <div className='persistentMiniActions'>
-              {pipSupported && (
-                <button
-                  type='button'
-                  className='persistentMiniBtn'
-                  data-active={nativePipActive ? 'true' : 'false'}
-                  onClick={() => void handleToggleNativePip()}
-                  aria-label={
-                    nativePipActive
-                      ? 'Exit Picture-in-Picture'
-                      : 'Enter Picture-in-Picture'
-                  }
-                  title={
-                    nativePipActive
-                      ? 'Exit Picture-in-Picture'
-                      : 'Picture-in-Picture'
-                  }
-                >
-                  <LuPictureInPicture2 size={14} />
-                </button>
-              )}
-              <button
-                type='button'
-                className='persistentMiniBtn'
-                onClick={() => navigate(session.watchPath)}
-                aria-label='Return to watch page'
-                title='Return to watch page'
-              >
-                <LuMaximize2 size={14} />
-              </button>
-              <button
-                type='button'
-                className='persistentMiniBtn persistentMiniBtn--close'
-                onClick={() => void closeFloatingPlayer()}
-                aria-label='Close mini-player'
-                title='Close mini-player'
-              >
-                <LuX size={15} />
-              </button>
-            </div>
-          </div>
-        )}
-        <div ref={floatingDockRef} className='persistentMiniStage' />
-      </div>
-
-      {hostElement && session
-        ? createPortal(
-            <Player
-              {...session.props}
-              onPlaybackStart={handlePlaybackStarted}
-            />,
-            hostElement,
-          )
-        : null}
+      <PersistentPlayerOutlet
+        hostElement={hostElement}
+        store={store}
+        floatingDockRef={floatingDockRef}
+        closeFloatingPlayer={closeFloatingPlayer}
+      />
     </PersistentPlayerContext.Provider>
   );
 }

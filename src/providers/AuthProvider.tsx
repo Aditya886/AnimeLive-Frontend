@@ -281,7 +281,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   ) => {
     if (!isSupabaseConfigured) {
       throw new Error(
-        'Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and restart the app.',
+        import.meta.env.DEV
+          ? 'Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local and restart the dev server.'
+          : 'Authentication is not configured in this deployment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Cloudflare Pages environment variables and redeploy.',
       );
     }
     const clean = sanitizeUsername(username || email.split('@')[0]);
@@ -327,7 +329,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signIn = useCallback(async (email: string, password: string) => {
     if (!isSupabaseConfigured) {
       throw new Error(
-        'Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and restart the app.',
+        import.meta.env.DEV
+          ? 'Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local and restart the dev server.'
+          : 'Authentication is not configured in this deployment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Cloudflare Pages environment variables and redeploy.',
       );
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });

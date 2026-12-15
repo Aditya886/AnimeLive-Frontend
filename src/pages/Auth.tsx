@@ -929,7 +929,11 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
     }
 
     if (!isSupabaseConfigured) {
-      setError('Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and restart the dev server.');
+      setError(
+        import.meta.env.DEV
+          ? 'Authentication is not configured in this environment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local and restart the dev server.'
+          : 'Authentication is not configured in this deployment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Cloudflare Pages environment variables and redeploy.',
+      );
       return;
     }
     setLoading(true);

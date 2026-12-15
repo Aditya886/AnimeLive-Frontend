@@ -3,6 +3,12 @@ import HomemadeAppleUrl from './fonts/Homemade-Apple.woff2';
 import ButterflyKidsUrl from './fonts/Butterfly-Kids.woff2';
 import './PlayerStyles.css';
 import { useAuth } from '../../../client/useAuth';
+import {
+  isNativePipSupported,
+  isVideoInNativePip,
+  safeEnterNativePip,
+  safeExitNativePip,
+} from '../../../lib/pipUtils';
 import { showToast } from '../../Toaster';
 import { createTimelineHoverPreview } from '../lib/watchTimelineHover';
 import { shouldPreferNativeHls } from '../lib/watchProviderPlayer';
@@ -179,7 +185,7 @@ const EmbeddedIframe = styled.iframe`
   backface-visibility: hidden;
 `;
 
-type PlayerProps = {
+export type PlayerProps = {
   animeId: number;
   episode: number;
   lang?: 'sub' | 'dub';
@@ -2024,6 +2030,7 @@ export function Player({
     }
     const art = artInstanceRef.current;
     if (art) {
+      void safeExitNativePip(art.video);
       try {
         art.video?.pause?.();
       } catch {
@@ -3471,10 +3478,9 @@ export function Player({
         // Autoplay tracks the persisted preference (the reference build
         // hard-coded true); muted fallback happens post-create below.
         autoplay: autoPlay,
-        // iOS Safari has no requestPictureInPicture — the attempt throws and
-        // ArtPlayer logs noise; Android TV / Smart TV apps handle PiP at the
-        // OS level, so the button is pointless there too.
-        pip: !IS_IOS && !IS_TV,
+        // iOS Safari / Firefox without Document PiP API: check native PiP
+        // support so unsupported browsers do not fail on requestPictureInPicture.
+        pip: isNativePipSupported() && !IS_IOS && !IS_TV,
         autoSize: false,
         // Minimizing into a floating corner fights the mobile UI (and iOS
         // scroll-locking); on desktop it is a nice touch.
@@ -5042,10 +5048,19 @@ export function Player({
         }
         if (key === 'KeyP') {
           e.preventDefault();
-          try {
-            liveArt.pip = !liveArt.pip;
-          } catch {
-            /* not supported */
+          const video = liveArt.video;
+          if (!isNativePipSupported(video)) {
+            showToast('Picture-in-Picture is not supported in this browser');
+            return;
+          }
+          if (isVideoInNativePip(video)) {
+            void safeExitNativePip(video);
+          } else {
+            void safeEnterNativePip(video).then((res) => {
+              if (!res.ok && res.reason === 'rejected') {
+                showToast('Unable to open Picture-in-Picture');
+              }
+            });
           }
           return;
         }

@@ -24,6 +24,7 @@ import { AuthProvider } from './client/useAuth';
 // Mounted at the top of the router tree, wrapping the existing AniList
 // AuthProvider (the src/client/* one is off-limits).
 import { AuthProvider as SupabaseAuthProvider } from './providers/AuthProvider';
+import { PersistentPlayerProvider } from './providers/PersistentPlayerProvider';
 import ReactGA from 'react-ga4';
 import { initDevtoolsTaunt } from './lib/devtoolsTaunt';
 import { initInspectionDeterrent } from './lib/inspectionDeterrent';
@@ -189,6 +190,7 @@ function App() {
         <AuthProvider>
           <ThemeProvider>
             <SettingsProvider>
+              <PersistentPlayerProvider>
               <Sidebar />
               <MobileNavigation
                 drawerOpen={mobileDrawerOpen}
@@ -301,6 +303,7 @@ function App() {
               <InstallPrompt />
               </AppErrorBoundary>
               </div>
+              </PersistentPlayerProvider>
             </SettingsProvider>
           </ThemeProvider>
         </AuthProvider>

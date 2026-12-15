@@ -22,7 +22,7 @@ import {
 } from '../index';
 import { EpisodeList } from '../components/Watch/EpisodeList';
 import { canonicalAnimeSlug, watchPathFor } from '../utils/animePaths';
-import { Player } from '../components/Watch/Video/Player';
+import { PersistentWatchPlayerSlot } from '../providers/PersistentPlayerProvider';
 import {
   PlayerLoading,
   markPosterDecoded,
@@ -2602,7 +2602,8 @@ const WatchInner: React.FC = () => {
         // (PlayerViewport) or the embedded FlixCloud iframe + control bar —
         // chosen inside the player from `embedded`/`embeddedUrl`.
         <>
-        <Player
+        <PersistentWatchPlayerSlot
+          watchPath={`${location.pathname}${location.search}`}
           animeId={Number(animeId)}
           episode={episodeResolved ? Number(currentEpisode.number) : 0}
           lang={(language as 'sub' | 'dub') || 'sub'}

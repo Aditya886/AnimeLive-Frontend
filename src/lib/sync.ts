@@ -555,7 +555,7 @@ export async function healBookmarkStatuses(
 
 // Watch history — server transport + merge-on-login + throttled upserts
 
-const HISTORY_SYNC_INTERVAL_MS = 10000; // Aniraku's save cadence (10 ticks/s)
+const HISTORY_SYNC_INTERVAL_MS = 10000; // AnimeLive's save cadence (10 ticks/s)
 const UPsert_CHUNK = 100;
 
 const mergedHistoryUsers = new Set<string>();
@@ -806,7 +806,7 @@ async function authHeaders(
   }
 }
 
-// Notifications — Aniraku's EXACT mechanism
+// Notifications — AnimeLive's EXACT mechanism
 //   GET  ${API_BASE}/api/v1/notifications          (Bearer, poll every 30s)
 //   PUT  ${API_BASE}/api/v1/notifications/{id}/read (Bearer, on click)
 // Payload = array; server `read` column is the authority. Module-level store
@@ -1332,7 +1332,7 @@ export async function syncAuthorize(provider: string): Promise<string | null> {
 }
 
 export async function completeSyncCallback(
-  _provider: string, // kept for Aniraku signature parity; backend resolves the provider from its OAuth state store
+  _provider: string, // kept for AnimeLive signature parity; backend resolves the provider from its OAuth state store
   code: string,
   state: string,
 ): Promise<Record<string, unknown>> {
@@ -1406,7 +1406,7 @@ export const PROVIDER_LOGO: Record<string, string> = {
   anilist: 'A',
 };
 
-// Import / Export (provider library ↔ Aniraku favorites)
+// Import / Export (provider library ↔ AnimeLive favorites)
 // These reuse the OAuth tokens stored by the sync feature, so the
 // provider must be connected in Settings first. UNFILTERED — the full
 // library pushes/pulls with no rating filter (per user decision).
@@ -1531,7 +1531,7 @@ export function describeImport(r: ImportResult | null | undefined): string {
   if ((r.already ?? 0) > 0) parts.push(`${r.already} already in your library`);
   if ((r.episodes ?? 0) > 0) parts.push(`${r.episodes} episodes of progress`);
   if ((r.scores ?? 0) > 0) parts.push(`${r.scores} scores`);
-  if ((r.unmapped ?? 0) > 0) parts.push(`${r.unmapped} had no Aniraku match`);
+  if ((r.unmapped ?? 0) > 0) parts.push(`${r.unmapped} had no AnimeLive match`);
   const statusLine = describeStatusBreakdown(r.statuses);
   if (statusLine) parts.push(statusLine);
   if ((r.statuses_updated ?? 0) > 0)

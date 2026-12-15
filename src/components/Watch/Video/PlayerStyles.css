@@ -1096,6 +1096,7 @@
   width: 16px;
   height: 16px;
   object-fit: contain;
+  border-radius: 100%;
   flex-shrink: 0;
   -webkit-user-drag: none;
 }

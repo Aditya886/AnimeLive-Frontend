@@ -7,7 +7,7 @@ import { useQuery } from '@apollo/client/react';
 import { gql } from '@apollo/client';
 
 // Constants for AniList OAuth — backend-owned flow.
-// Library sync OAuth is owned by the Aniraku Backend
+// Library sync OAuth is owned by the AnimeLive Backend
 // (`GET /api/v1/sync/{provider}/authorize` → provider → `POST
 // /api/v1/sync/callback`). The browser NEVER holds the client secret and
 // never POSTs to anilist.co/oauth/token directly. VITE_CLIENT_ID /
@@ -16,7 +16,7 @@ import { gql } from '@apollo/client';
 const clientId = import.meta.env.VITE_CLIENT_ID || 'default_client_id';
 const redirectUri = import.meta.env.VITE_REDIRECT_URI || 'default_redirect_uri';
 
-// Aniraku GraphQL mirror: public AniList metadata only, unlimited (no
+// AnimeLive GraphQL mirror: public AniList metadata only, unlimited (no
 // 30/min cap). Public metadata reads (search, lists, anime info, batch
 // detail) go to the mirror — see hooks/useApi + lib/sync `anilistBatchDetail`.
 // AUTHENTICATED reads (Viewer with Bearer) stay on the official API on both

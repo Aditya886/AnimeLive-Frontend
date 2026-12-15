@@ -12,9 +12,9 @@ const sections = [
 
 const CommunityGuidelines = () => {
   useSeo({
-    title: 'Community Guidelines | Aniraku',
+    title: 'Community Guidelines | AnimeLive',
     description:
-      'Community guidelines for Aniraku — how to take part in comments, replies, profiles, and ratings, what is not allowed, and how reports work.',
+      'Community guidelines for AnimeLive — how to take part in comments, replies, profiles, and ratings, what is not allowed, and how reports work.',
     canonicalPath: '/community-guidelines',
     jsonLd: breadcrumbLd('Community Guidelines', '/community-guidelines'),
   });
@@ -24,11 +24,11 @@ const CommunityGuidelines = () => {
       title='Community Guidelines'
       eyebrow='Community & safety'
       revision='August 29, 2026'
-      intro='Aniraku’s community should make it easier to talk about anime, not harder to feel safe. These guidelines apply to comments, replies, profiles, ratings, and any other community contribution.'
+      intro='AnimeLive’s community should make it easier to talk about anime, not harder to feel safe. These guidelines apply to comments, replies, profiles, ratings, and any other community contribution.'
       sections={sections}
     >
       <h2 id='be-human'>1. Be human</h2>
-      <p>Talk about the show, the scene, or the idea. Disagree without targeting the person. Keep spoilers clearly marked when a reasonable viewer could encounter them before watching. Give other users room to enjoy different genres, languages, dubs, subtitles, and opinions. These guidelines apply wherever Aniraku provides a community surface, including comments, replies, profiles, ratings, reports, and reactions.</p>
+      <p>Talk about the show, the scene, or the idea. Disagree without targeting the person. Keep spoilers clearly marked when a reasonable viewer could encounter them before watching. Give other users room to enjoy different genres, languages, dubs, subtitles, and opinions. These guidelines apply wherever AnimeLive provides a community surface, including comments, replies, profiles, ratings, reports, and reactions.</p>
 
       <h2 id='not-allowed'>2. What is not allowed</h2>
       <ul>

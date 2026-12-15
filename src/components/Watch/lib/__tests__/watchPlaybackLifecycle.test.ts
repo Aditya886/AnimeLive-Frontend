@@ -16,6 +16,7 @@ import {
 } from '../watchBufferPolicy';
 import {
   configureSegmentPool,
+  peekSegment,
   prefetchSegments,
   resetSegmentPool,
 } from '../../../../lib/hlsPrefetch';
@@ -97,23 +98,23 @@ describe('skipOverlayPolicy', () => {
       duration: 1400,
       readyState: 4,
       seeking: false,
-    };
+    } as unknown as HTMLVideoElement;
     expect(attemptSkipSegment(syncVideo, { start: 10, end: 100 })).toBe(true);
     expect(syncVideo.currentTime).toBe(100);
 
     // Simulate MSE async seek where currentTime lags until seeked fires
-    let backingTime = 15;
+    const backingTime = 15;
     const asyncSeekVideo = {
       get currentTime() {
         return backingTime;
       },
       set currentTime(_v: number) {
-        this.seeking = true;
+        (this as { seeking: boolean }).seeking = true;
       },
       duration: 1400,
       readyState: 2,
       seeking: false,
-    };
+    } as unknown as HTMLVideoElement;
     expect(attemptSkipSegment(asyncSeekVideo, { start: 10, end: 100 })).toBe(true);
 
     // ReadyState 0 (not seekable yet) should report failure
@@ -127,7 +128,7 @@ describe('skipOverlayPolicy', () => {
       duration: 1400,
       readyState: 0,
       seeking: false,
-    };
+    } as unknown as HTMLVideoElement;
     expect(attemptSkipSegment(unreadyVideo, { start: 10, end: 100 })).toBe(false);
   });
 
@@ -175,7 +176,20 @@ describe('watchBufferPolicy', () => {
     expect(isTerminalHlsStatus(404)).toBe(true);
     expect(isTerminalHlsStatus(502)).toBe(false);
 
-    const policies = getHlsLoadPolicies();
+    const policies = getHlsLoadPolicies() as {
+      fragLoadPolicy: {
+        default: {
+          errorRetry: {
+            shouldRetry: (
+              config: unknown,
+              retryCount: number,
+              isTimeout: boolean,
+              response: { code?: number },
+            ) => boolean;
+          };
+        };
+      };
+    };
     expect(
       policies.fragLoadPolicy.default.errorRetry.shouldRetry({}, 0, false, { code: 403 }),
     ).toBe(false);
@@ -216,5 +230,38 @@ describe('hlsPrefetch', () => {
     const [, directInit] = fetchMock.mock.calls[1];
     expect(proxyInit.headers).toEqual({});
     expect(directInit.headers).toEqual({ Referer: 'https://cdn.example/' });
+  });
+
+  it('preserves 206 Partial Content byte-range responses without truncating them', async () => {
+    const chunk = new Uint8Array([1, 2, 3, 4, 5, 6]).buffer;
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 206,
+      arrayBuffer: async () => chunk,
+    });
+
+    prefetchSegments([
+      { url: 'https://cdn.example/video.ts', byteRange: [1000, 1006] },
+    ]);
+
+    const pooled = peekSegment('https://cdn.example/video.ts', 1000, 1006);
+    expect(pooled).toBeDefined();
+    const resolved = await pooled!;
+    expect(resolved.byteLength).toBe(6);
+  });
+
+  it('aborts in-flight prefetch requests when resetSegmentPool runs on seek', async () => {
+    let capturedSignal: AbortSignal | null | undefined;
+    fetchMock.mockImplementationOnce((_url: string, init?: RequestInit) => {
+      capturedSignal = init?.signal;
+      return new Promise(() => {});
+    });
+
+    prefetchSegments([{ url: 'https://cdn.example/old-seg.ts' }]);
+    await vi.waitFor(() => expect(capturedSignal).toBeDefined());
+    expect(capturedSignal?.aborted).toBe(false);
+
+    resetSegmentPool();
+    expect(capturedSignal?.aborted).toBe(true);
   });
 });

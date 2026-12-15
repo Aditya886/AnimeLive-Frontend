@@ -7,7 +7,7 @@
 // merely-missing episode list keeps the generic empty copy, so transient
 // backend gaps are never misreported as unreleased.
 
-/** Verbatim old-Aniraku line for a requested-but-unaired episode. */
+/** Verbatim old-AnimeLive line for a requested-but-unaired episode. */
 export const UPCOMING_EPISODE_MESSAGE =
   'Time travel still has not been invented—sorry, we cannot stream an episode from the future. It will appear here the moment it is officially released.';
 

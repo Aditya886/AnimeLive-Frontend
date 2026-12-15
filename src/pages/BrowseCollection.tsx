@@ -36,7 +36,7 @@ const BrowseCollection = ({ mode }: BrowseCollectionProps) => {
   const isMovies = mode === 'movies';
   const pageTitle = isMovies ? 'Movies' : 'Shows';
   const pageLede = isMovies
-    ? 'Feature films from the Aniraku catalog — hand-picked worlds, long-form stories, one sitting.'
+    ? 'Feature films from the AnimeLive catalog — hand-picked worlds, long-form stories, one sitting.'
     : 'Ongoing and complete series, ordered by what people are watching now.';
   const format = isMovies ? 'MOVIE' : 'TV';
 
@@ -146,7 +146,7 @@ const BrowseCollection = ({ mode }: BrowseCollectionProps) => {
   }, [hasNextPage, loadMore, loading]);
 
   useSeo({
-    title: `${pageTitle} — Watch Anime Films & Series | Aniraku`,
+    title: `${pageTitle} — Watch Anime Films & Series | AnimeLive`,
     description: pageLede,
     canonicalPath: `/${mode}`,
     jsonLd: breadcrumbLd(pageTitle, `/${mode}`),

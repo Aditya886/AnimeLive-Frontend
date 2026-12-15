@@ -246,7 +246,7 @@
   width: 30px;
   height: 30px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 100%;
   flex-shrink: 0;
 }
 
@@ -393,8 +393,24 @@
 .headerAvatar {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
+  border-radius: 999px;
   object-fit: cover;
+}
+
+.headerAvatarInitials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #00c4ff, #2563eb);
+  color: #080e18;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  user-select: none;
 }
 
 /* ---------- MOBILE DRAWER & RESPONSIVE BREAKPOINTS ---------- */

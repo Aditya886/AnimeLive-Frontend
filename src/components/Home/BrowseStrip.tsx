@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 // Genre collection strip under the hero. The structural role matches the
 // familiar "browse by source" band on film/TV services, but the tiles are
-// Aniraku's own genre fields rather than another site's provider branding.
+// AnimeLive's own genre fields rather than another site's provider branding.
 
 const COLLECTIONS = [
   { label: 'Action', bg: '#2b1510', ink: '#ff9c82' },

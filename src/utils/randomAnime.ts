@@ -13,7 +13,7 @@ import { infoPathFor } from './animePaths';
 
 type NavigateFn = (path: string) => void;
 
-// Aniraku Random semantics (Navbar's original inline copy): fetch the
+// AnimeLive Random semantics (Navbar's original inline copy): fetch the
 // trending pool, exclude Hentai-genre titles while NSFW is off, pick one,
 // navigate to its info path.
 export const runRandomAnime = async (
@@ -22,7 +22,7 @@ export const runRandomAnime = async (
 ): Promise<void> => {
   try {
     const trending = await fetchTrendingAnime(1, 20);
-    // Aniraku — filter the candidate pool before the pick.
+    // AnimeLive — filter the candidate pool before the pick.
     const list = filterAdult<Anime>(trending.results ?? [], nsfwEnabled);
     if (list.length > 0) {
       const randomIndex = Math.floor(Math.random() * list.length);

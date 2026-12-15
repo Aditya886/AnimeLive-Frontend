@@ -4,7 +4,7 @@ import { FiX, FiHome, FiTrendingUp, FiCalendar, FiClock, FiSettings, FiLogIn, Fi
 import { useTheme } from '../ThemeContext';
 import { useAuth } from '../../client/useAuth';
 import { useAuth as useSupabaseAuth } from '../../hooks/useAuth';
-import { avatarUrl, defaultAvatar } from '../../lib/avatars';
+import { getAvatarInitials } from '../../lib/authUiState';
 import { BRAND_LOGO } from '../../lib/brand';
 
 interface SideMenuProps {
@@ -36,11 +36,8 @@ const SideMenu = ({ isOpen, onClose }: SideMenuProps) => {
   const supabaseAuth = useSupabaseAuth();
   const supabaseUser = supabaseAuth?.user ?? null;
   const supabaseProfile = supabaseAuth?.profile ?? null;
-  const supabaseAvatar: string | null =
-    supabaseUser &&
-    (supabaseAuth?.uploadedAvatarUrl ||
-      avatarUrl(supabaseProfile?.avatar_url) ||
-      defaultAvatar(supabaseUser.id).url);
+  const supabaseDisplayName =
+    supabaseProfile?.display_name || supabaseProfile?.username || 'Profile';
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -68,8 +65,8 @@ const SideMenu = ({ isOpen, onClose }: SideMenuProps) => {
       )}
       <div className={`sideMenu ${isOpen ? 'open' : ''}`} role="dialog" aria-label="Side Menu">
         <div className="sideMenuHeader">
-          <Link to="/" className="sideMenuLogo" onClick={onClose} title="Aniraku">
-            <img src={BRAND_LOGO} alt="Aniraku" />
+          <Link to="/" className="sideMenuLogo" onClick={onClose} title="AnimeLive">
+            <img src={BRAND_LOGO} alt="AnimeLive" />
           </Link>
           <button
             className="sideMenuClose"
@@ -83,7 +80,7 @@ const SideMenu = ({ isOpen, onClose }: SideMenuProps) => {
 
         <nav className="sideMenuNav" aria-label="Side navigation">
           <div className="navList">
-            {(supabaseUser
+            {(supabaseUser || supabaseAuth?.loading
               ? NAV_ITEMS
               : [
                   ...NAV_ITEMS,
@@ -133,17 +130,10 @@ const SideMenu = ({ isOpen, onClose }: SideMenuProps) => {
               onClick={onClose}
               aria-label="Profile"
             >
-              {supabaseAvatar ? (
-                <img
-                  src={supabaseAvatar}
-                  alt={
-                    supabaseProfile?.display_name ||
-                    supabaseProfile?.username ||
-                    'Profile'
-                  }
-                  className="profileAvatar"
-                  referrerPolicy="no-referrer"
-                />
+              {supabaseUser ? (
+                <span className="headerAvatarInitials" aria-hidden="true">
+                  {getAvatarInitials(supabaseDisplayName)}
+                </span>
               ) : isLoggedIn && userData?.avatar ? (
                 <img
                   src={userData.avatar.large}
@@ -163,7 +153,7 @@ const SideMenu = ({ isOpen, onClose }: SideMenuProps) => {
                     : userData?.name || 'Profile'}
                 </span>
                 {supabaseUser && (
-                  <span className="profileMeta">Signed in to Aniraku</span>
+                  <span className="profileMeta">Signed in to AnimeLive</span>
                 )}
               </div>
             </Link>

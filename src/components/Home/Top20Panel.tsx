@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LuArrowRight, LuStar, LuTrophy } from 'react-icons/lu';
 import type { Anime } from '../../hooks/animeInterface';
@@ -8,21 +9,34 @@ import './HomeSections.css';
 interface Top20PanelProps {
   items: Anime[];
   loading: boolean;
+  title?: string;
+  headingId?: string;
+  viewAllTo?: string;
+  icon?: ReactNode;
 }
 
-export const Top20Panel = ({ items, loading }: Top20PanelProps) => {
+export const Top20Panel = ({
+  items,
+  loading,
+  title = 'Top 20 Best Anime',
+  headingId = 'top-20-heading',
+  viewAllTo = '/search?sort=SCORE_DESC',
+  icon,
+}: Top20PanelProps) => {
   const ranked = items.slice(0, 20);
 
   return (
-    <aside className='top20Panel' aria-labelledby='top-20-heading'>
+    <aside className='top20Panel' aria-labelledby={headingId}>
       <div className='top20Header'>
         <div className='top20TitleWrap'>
-          <LuTrophy size={18} style={{ color: '#00c4ff' }} aria-hidden='true' />
-          <h2 id='top-20-heading' className='top20Heading'>
-            Top 20 Best Anime
+          {icon ?? (
+            <LuTrophy size={18} style={{ color: '#00c4ff' }} aria-hidden='true' />
+          )}
+          <h2 id={headingId} className='top20Heading'>
+            {title}
           </h2>
         </div>
-        <Link to='/search?sort=SCORE_DESC' className='top20ViewAll'>
+        <Link to={viewAllTo} className='top20ViewAll'>
           All
           <LuArrowRight size={13} />
         </Link>

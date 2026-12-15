@@ -1,23 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Swiper, SwiperSlide } from 'swiper/react';
+import { Swiper, SwiperSlide, useSwiperSlide } from 'swiper/react';
 import type { Swiper as SwiperClass } from 'swiper';
 import { Autoplay, EffectFade, Keyboard } from 'swiper/modules';
 import 'swiper/swiper-bundle.css';
-import {
-  LuChevronLeft,
-  LuChevronRight,
-  LuEye,
-  LuFlame,
-  LuInfo,
-  LuPlay,
-  LuStar,
-} from 'react-icons/lu';
+import { FaPlay, FaStar } from 'react-icons/fa6';
+import { LuChevronLeft, LuChevronRight, LuInfo } from 'react-icons/lu';
 import type { Anime } from '../../hooks/animeInterface';
 import type { FeaturedHeroItem } from '../../lib/featuredHero';
 import { resolveDisplayTitle } from '../../lib/displayLanguage';
-import { ensureTrackCounts, useTrackCounts } from '../../lib/audioTracks';
-import { ANIRAKU_API_BASE } from '../../hooks/useApi';
+import { useTitleLogo } from '../../lib/titleLogo';
 import { infoPathFor, watchPathFor } from '../../utils/animePaths';
 import './HomeSections.css';
 
@@ -32,43 +24,98 @@ function stripHtml(text?: string | null): string {
     .trim();
 }
 
-function formatPopularity(count?: number | null): string | null {
-  if (!count || count <= 0) return null;
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
-  if (count >= 1_000) return `${Math.round(count / 1_000)}K`;
-  return String(count);
+function getHeroEyebrow(anime: Anime | FeaturedHeroItem): string {
+  const type = String(anime.type || '').toUpperCase();
+  if (type === 'MOVIE') return 'MOVIES · FEATURED FILM';
+  if ('heroCategory' in anime && anime.heroCategory === 'recent') {
+    return 'NEW RELEASE · FEATURED';
+  }
+  if (type === 'TV' || type === 'OVA' || type === 'ONA') {
+    return `${type} · FEATURED SERIES`;
+  }
+  return 'TRENDING · FEATURED';
 }
 
-function formatStatus(status?: string | null): string | null {
-  if (!status) return null;
-  const map: Record<string, string> = {
-    RELEASING: 'Airing',
-    FINISHED: 'Completed',
-    NOT_YET_RELEASED: 'Upcoming',
-    CANCELLED: 'Cancelled',
-    HIATUS: 'Hiatus',
-  };
-  return map[status.toUpperCase()] || status;
+interface SlideContentProps {
+  anime: Anime | FeaturedHeroItem;
+  index: number;
 }
 
-function AudioSummary({ anime }: { anime: Anime }) {
-  const id = String(anime.id);
+const FeaturedSlideContent = ({ anime, index }: SlideContentProps) => {
+  const slide = useSwiperSlide();
+  const wantsLogo = index === 0 || !slide || slide.isActive || slide.isNext || slide.isPrev;
+  const clearlogo = useTitleLogo(wantsLogo ? String(anime.id) : '');
+  const [logoFailed, setLogoFailed] = useState(false);
+
   useEffect(() => {
-    if (anime.id) void ensureTrackCounts(id, ANIRAKU_API_BASE);
-  }, [anime.id, id]);
-  const counts = useTrackCounts(id);
-  const subCount = counts && !counts.missing ? counts.sub : 0;
-  const dubCount = counts ? counts.dub : 0;
+    setLogoFailed(false);
+  }, [clearlogo]);
 
-  if (!subCount && !dubCount) return null;
+  const title = resolveDisplayTitle(anime.title);
+  const showLogo = Boolean(clearlogo) && !logoFailed;
+  const score = anime.rating ? Math.round(anime.rating * 10) : null;
+  const year = anime.releaseDate || anime.startDate?.year || null;
+  const genres = (anime.genres || []).slice(0, 2);
+
   return (
-    <span className='heroMetaBadge'>
-      {subCount > 0 ? 'JP Sub' : ''}
-      {subCount > 0 && dubCount > 0 ? ' · ' : ''}
-      {dubCount > 0 ? 'EN Dub' : ''}
-    </span>
+    <div className='cinematicContentWrap'>
+      <div className='cinematicContent'>
+        <span className='heroEyebrow'>{getHeroEyebrow(anime)}</span>
+
+        {showLogo ? (
+          <img
+            src={clearlogo ?? undefined}
+            alt={title}
+            className='cinematicLogo'
+            loading={index === 0 ? 'eager' : 'lazy'}
+            decoding='async'
+            onError={() => setLogoFailed(true)}
+          />
+        ) : (
+          <h2 className='cinematicTitle'>{title}</h2>
+        )}
+
+        {(score || year || genres.length > 0) && (
+          <div className='heroMetaLine'>
+            {score !== null && (
+              <span className='heroMetaScore'>
+                <FaStar size={12} aria-hidden='true' />
+                <span>{score}</span>
+              </span>
+            )}
+            {year && <span className='heroMetaYear'>{year}</span>}
+            {genres.length > 0 && (
+              <span className='heroMetaGenres'>{genres.join(' · ')}</span>
+            )}
+          </div>
+        )}
+
+        {anime.description && (
+          <p className='cinematicDesc'>{stripHtml(anime.description)}</p>
+        )}
+
+        <div className='cinematicActions'>
+          <Link
+            to={watchPathFor(anime, 1)}
+            className='heroBtnWatch'
+            title={`Play ${title}`}
+          >
+            <FaPlay size={13} aria-hidden='true' />
+            <span>Play</span>
+          </Link>
+          <Link
+            to={infoPathFor(anime)}
+            className='heroBtnDetails'
+            aria-label={`More details for ${title}`}
+            title={`Details: ${title}`}
+          >
+            <LuInfo size={18} aria-hidden='true' />
+          </Link>
+        </div>
+      </div>
+    </div>
   );
-}
+};
 
 export const FeaturedAnime = ({ data }: FeaturedAnimeProps) => {
   const slides = data.slice(0, 8);
@@ -107,22 +154,13 @@ export const FeaturedAnime = ({ data }: FeaturedAnimeProps) => {
       >
         {slides.map((anime, index) => {
           const title = resolveDisplayTitle(anime.title);
-          const altTitle =
-            anime.title?.native && anime.title.native !== title
-              ? anime.title.native
-              : anime.title?.romaji && anime.title.romaji !== title
-                ? anime.title.romaji
-                : '';
-          const score = anime.rating ? (anime.rating / 10).toFixed(1) : null;
           const backdrop =
             anime.cover || anime.bannerImage || anime.image || '';
-          const pop = formatPopularity(anime.popularity);
-          const status = formatStatus(anime.status);
-          const genres = (anime.genres || []).slice(0, 3);
 
           return (
             <SwiperSlide key={`${anime.id}-${index}`} className='cinematicSlide'>
-              <div className='cinematicBackdrop'
+              <div
+                className='cinematicBackdrop'
                 style={backdrop ? { backgroundImage: `url(${backdrop})` } : undefined}
                 role='img'
                 aria-label={title}
@@ -130,78 +168,7 @@ export const FeaturedAnime = ({ data }: FeaturedAnimeProps) => {
               <div className='cinematicGradientBottom' aria-hidden='true' />
               <div className='cinematicGradientRight' aria-hidden='true' />
 
-              <div className='cinematicContentWrap'>
-                <div className='cinematicContent'>
-                  <div className='heroBadgeRow'>
-                    <span className='heroTrendingBadge'>
-                      <LuFlame size={13} />
-                      {'heroCategory' in anime && anime.heroCategory === 'recent'
-                        ? 'New Release'
-                        : 'Trending'}
-                    </span>
-                    {pop && (
-                      <span className='heroMetaBadge'>
-                        <LuEye size={13} />
-                        {pop}
-                      </span>
-                    )}
-                    {anime.type && (
-                      <span className='heroMetaBadge'>{anime.type}</span>
-                    )}
-                    {anime.releaseDate && (
-                      <span className='heroMetaBadge'>{anime.releaseDate}</span>
-                    )}
-                    {status && (
-                      <span className='heroMetaBadge heroMetaBadge--status'>
-                        {status}
-                      </span>
-                    )}
-                    <AudioSummary anime={anime} />
-                  </div>
-
-                  <h2 className='cinematicTitle'>{title}</h2>
-                  {altTitle && <p className='cinematicAltTitle'>{altTitle}</p>}
-
-                  {(genres.length > 0 || score) && (
-                    <div className='heroSubMetaRow'>
-                      {score && (
-                        <span className='heroRatingChip'>
-                          <LuStar size={14} style={{ color: '#FFD966' }} />
-                          {score} / 10
-                        </span>
-                      )}
-                      {genres.map((g) => (
-                        <span key={g} className='heroGenreChip'>
-                          {g}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {anime.description && (
-                    <p className='cinematicDesc'>
-                      {stripHtml(anime.description)}
-                    </p>
-                  )}
-
-                  <div className='cinematicActions'>
-                    <Link
-                      to={watchPathFor(anime, 1)}
-                      className='heroBtnWatch'
-                    >
-                      <LuPlay size={16} />
-                      Watch Now
-                    </Link>
-                    <Link
-                      to={infoPathFor(anime)}
-                      className='heroBtnDetails'
-                    >
-                      <LuInfo size={16} />
-                      More Details
-                    </Link>
-                  </div>
-                </div>
-              </div>
+              <FeaturedSlideContent anime={anime} index={index} />
             </SwiperSlide>
           );
         })}

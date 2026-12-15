@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="./public/icons/icon-512.png" width="96" alt="Aniraku icon" />
+<img src="./public/icons/icon-512.png" width="96" alt="AnimeLive icon" />
 
-# Aniraku
+# AnimeLive
 
 Open-source anime discovery and viewing for people who want to find something, watch it, and come back without losing their place.
 
-<a href="https://www.aniraku.tech/">Open the web app</a>
+<a href="https://animelive.cc/">Open the web app</a>
 &nbsp; · &nbsp;
-<a href="https://github.com/Aniraku/Aniraku-Backend">Backend</a>
+<a href="https://github.com/AnimeLive/AnimeLive-Backend">Backend</a>
 &nbsp; · &nbsp;
-<a href="https://github.com/Aniraku/Aniraku-App">Android app</a>
+<a href="https://github.com/AnimeLive/AnimeLive-App">Android app</a>
 &nbsp; · &nbsp;
 <a href="CONTRIBUTING.md">Contribute</a>
 &nbsp; · &nbsp;
@@ -27,17 +27,17 @@ Open-source anime discovery and viewing for people who want to find something, w
 >If it has saved you time, a small donation keeps it up. And the library keeps growing — **missing an anime?** Email [`sho.islam0311@proton.me`](mailto:sho.islam0311@proton.me) and it'll get added.
 
 <p align="center">
-  <a href="https://discord.gg/kFajq9R9Ft"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Aniraku Discord" /></a>
-  <a href="https://t.me/aniraku_updates"><img src="https://img.shields.io/badge/Telegram-Join%20updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Join Aniraku on Telegram" /></a>
+  <a href="https://discord.gg/kFajq9R9Ft"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the AnimeLive Discord" /></a>
+  <a href="https://t.me/aniraku_updates"><img src="https://img.shields.io/badge/Telegram-Join%20updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Join AnimeLive on Telegram" /></a>
   <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Support_on_Patreon-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 <p align="center">
   <sub>Patreon · USDT on BSC (BEP20) <code>0x4f30f37d12a55245b30e847bad3e2243d87f8377</code> · full details in <a href="./SUPPORT.md">SUPPORT.md</a></sub>
 </p>
 
-## What Aniraku is
+## What AnimeLive is
 
-Aniraku keeps discovery, playback, watch history, ratings, bookmarks, comments, and recommendations close to the title you are watching. The goal is simple: spend less time moving between pages and more time watching.
+AnimeLive keeps discovery, playback, watch history, ratings, bookmarks, comments, and recommendations close to the title you are watching. The goal is simple: spend less time moving between pages and more time watching.
 
 The main flow is:
 
@@ -47,8 +47,8 @@ The main flow is:
 > Metadata comes from AniList. The two deploy branches use different
 > endpoints with the same schema — keep each branch on its own:
 >
-> - **Preview** (`test.aniraku.tech`): a **publicly hosted Anilist offline database** with **no rate limits** — [Mirror](https://graphql.aniraku.tech) [repo](https://github.com/Shoislam0311/anilist-offline-db).
-> - **Main** (`www.aniraku.tech`): the **official AniList public API** (`https://graphql.anilist.co`).
+> - **Preview** (`test.animelive.cc`): a **publicly hosted Anilist offline database** with **no rate limits** — [Mirror](https://graphql.anilist.co) [repo](https://github.com/Shoislam0311/anilist-offline-db).
+> - **Main** (`www.animelive.cc`): the **official AniList public API** (`https://graphql.anilist.co`).
 >
 > Authenticated AniList traffic stays on the official API on both branches.
 
@@ -63,8 +63,8 @@ The main flow is:
 
 ## Open the project
 
-<a href="https://www.aniraku.tech/"><img src="https://img.shields.io/badge/OPEN%20ANIRAKU-Visit%20the%20live%20site-3B82F6?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Aniraku live site" /></a>
-<a href="https://github.com/Aniraku/Aniraku-App"><img src="https://img.shields.io/badge/ANDROID-App%20repository-111827?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Open Aniraku Android repository" /></a>
+<a href="https://animelive.cc/"><img src="https://img.shields.io/badge/OPEN%20ANIRAKU-Visit%20the%20live%20site-3B82F6?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open AnimeLive live site" /></a>
+<a href="https://github.com/AnimeLive/AnimeLive-App"><img src="https://img.shields.io/badge/ANDROID-App%20repository-111827?style=for-the-badge&logo=android&logoColor=3DDC84" alt="Open AnimeLive Android repository" /></a>
 
 ## Main areas
 
@@ -80,13 +80,13 @@ The main flow is:
 
 `React` · `Vite` · `Apollo Client` · `styled-components` · `Artplayer` · `HLS.js` · `AniList` · `Supabase`
 
-The frontend lives in `src/`. The playback, provider coordination, and synchronization boundary is maintained separately in [Aniraku-Backend](https://github.com/Aniraku/Aniraku-Backend).
+The frontend lives in `src/`. The playback, provider coordination, and synchronization boundary is maintained separately in [AnimeLive-Backend](https://github.com/AnimeLive/AnimeLive-Backend).
 
 ## Run locally
 
 ```bash
-git clone https://github.com/Aniraku/Aniraku.git
-cd Aniraku
+git clone https://github.com/AnimeLive/AnimeLive.git
+cd AnimeLive
 npm install
 npm run dev
 ```

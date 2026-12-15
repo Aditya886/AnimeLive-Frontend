@@ -23,7 +23,7 @@ export interface DownloadProgress {
 export interface HlsDownloadOptions {
   url: string;
   headers?: Record<string, string> | null;
-  /** Aniraku API base — enables the proxy fallback for blocked fetches. */
+  /** AnimeLive API base — enables the proxy fallback for blocked fetches. */
   proxyBase?: string;
   /** Filename without extension (".mkv" is appended). */
   filename: string;
@@ -76,7 +76,7 @@ function proxyWrap(
   proxyBase?: string,
 ): string | null {
   if (proxyBase === undefined) return null;
-  // A k-link is already an Aniraku proxy URL. Wrapping it again produced
+  // A k-link is already an AnimeLive proxy URL. Wrapping it again produced
   // `/api/v1/proxy?url=%2Fapi%2Fv1%2Fproxy%3Fk%3D…` and a guaranteed 400.
   if (/\/api\/v1\/proxy\?/.test(url)) return null;
   // '' = same-origin (server rewrite) — must still yield a ROOTED path.

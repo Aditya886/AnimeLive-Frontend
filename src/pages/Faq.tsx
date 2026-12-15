@@ -1,4 +1,4 @@
-// src/pages/Faq.tsx — Aniraku FAQ (SEO/GEO page).
+// src/pages/Faq.tsx — AnimeLive FAQ (SEO/GEO page).
 //
 // Why this page exists: AI answer engines (AI Overviews, Perplexity,
 // ChatGPT Search, Gemini) quote definitional sentences and Q/A pairs
@@ -18,8 +18,8 @@ import { useSeo, breadcrumbLd } from '../utils/seo';
 // Donation methods shared with the navbar-heart SupportPrompt modal.
 import { PATREON_URL } from '../lib/support';
 
-const GITHUB_URL = 'https://github.com/Aniraku/Aniraku';
-const GITHUB_ISSUES_URL = 'https://github.com/Aniraku/Aniraku/issues';
+const GITHUB_URL = 'https://github.com/AnimeLive/AnimeLive';
+const GITHUB_ISSUES_URL = 'https://github.com/AnimeLive/AnimeLive/issues';
 
 interface FaqItem {
   id: string;
@@ -30,27 +30,27 @@ interface FaqItem {
 const FAQS: FaqItem[] = [
   {
     id: 'what-is-aniraku',
-    question: 'What is Aniraku?',
+    question: 'What is AnimeLive?',
     answer:
-      'Aniraku is a free, open-source anime streaming website where you can watch subtitled and dubbed (sub and dub) anime online in HD. It uses AniList for titles, cover art, scores and airing schedules, and its client source code is public on GitHub under the GNU AGPL-3.0 license.',
+      'AnimeLive is a free, open-source anime streaming website where you can watch subtitled and dubbed (sub and dub) anime online in HD. It uses AniList for titles, cover art, scores and airing schedules, and its client source code is public on GitHub under the GNU AGPL-3.0 license.',
   },
   {
     id: 'is-aniraku-free',
-    question: 'Is Aniraku free to use?',
+    question: 'Is AnimeLive free to use?',
     answer:
-      'Yes. Aniraku is completely free — there is no subscription and no payment required to browse the catalog or watch episodes. An optional free account only exists for syncing watch history, bookmarks, ratings and comments across devices.',
+      'Yes. AnimeLive is completely free — there is no subscription and no payment required to browse the catalog or watch episodes. An optional free account only exists for syncing watch history, bookmarks, ratings and comments across devices.',
   },
   {
     id: 'do-i-need-an-account',
-    question: 'Do I need an account to watch anime on Aniraku?',
+    question: 'Do I need an account to watch anime on AnimeLive?',
     answer:
       'No. You can search the catalog, open any title and play episodes as a guest. An account is only needed for account-backed features such as cloud sync, ratings, comments and your profile.',
   },
   {
     id: 'sub-and-dub',
-    question: 'Does Aniraku have English subtitles and English dubs?',
+    question: 'Does AnimeLive have English subtitles and English dubs?',
     answer:
-      'Yes. Aniraku lists both subtitled and English-dubbed versions whenever a source provides them, and Settings lets you choose your preferred title and character language. Availability still differs between titles and between episodes of the same title.',
+      'Yes. AnimeLive lists both subtitled and English-dubbed versions whenever a source provides them, and Settings lets you choose your preferred title and character language. Availability still differs between titles and between episodes of the same title.',
   },
   {
     id: 'new-episodes',
@@ -60,45 +60,45 @@ const FAQS: FaqItem[] = [
   },
   {
     id: 'is-aniraku-safe',
-    question: 'Is Aniraku safe?',
+    question: 'Is AnimeLive safe?',
     answer:
-      'Aniraku does not ask for payment details or identity documents, browsing works without signing in, and the site runs no advertising. It stays free because the community supports it voluntarily — Patreon or USDT on BSC (BEP20) — which covers hosting, releases, and open-source development. Report anything that looks suspicious through the issue tracker or the contact address on the DMCA page.',
+      'AnimeLive does not ask for payment details or identity documents, browsing works without signing in, and the site runs no advertising. It stays free because the community supports it voluntarily — Patreon or USDT on BSC (BEP20) — which covers hosting, releases, and open-source development. Report anything that looks suspicious through the issue tracker or the contact address on the DMCA page.',
   },
   {
     id: 'where-does-data-come-from',
-    question: 'Where does Aniraku get its anime data?',
+    question: 'Where does AnimeLive get its anime data?',
     answer:
-      'Titles, images, descriptions, scores, genres and airing information are requested from AniList, with TMDB-backed enrichment for some episode details. Playback resolution may use public third-party sources whose availability Aniraku does not control.',
+      'Titles, images, descriptions, scores, genres and airing information are requested from AniList, with TMDB-backed enrichment for some episode details. Playback resolution may use public third-party sources whose availability AnimeLive does not control.',
   },
   {
     id: 'does-aniraku-host-video',
-    question: 'Does Aniraku host the video files itself?',
+    question: 'Does AnimeLive host the video files itself?',
     answer:
-      'No. Aniraku is an open-source discovery and playback client: it does not intentionally host or maintain a permanent library of episode files on its own servers, which is why the DMCA page explains exactly what the project can and cannot remove.',
+      'No. AnimeLive is an open-source discovery and playback client: it does not intentionally host or maintain a permanent library of episode files on its own servers, which is why the DMCA page explains exactly what the project can and cannot remove.',
   },
   {
     id: 'is-aniraku-open-source',
-    question: 'Is Aniraku open source? Can I self-host it?',
+    question: 'Is AnimeLive open source? Can I self-host it?',
     answer:
       'Yes. The client source code is published on GitHub under the GNU Affero General Public License v3.0, so anyone can read it, report problems, or fork and run their own copy under the license terms.',
   },
   {
     id: 'devices',
-    question: 'Can I watch Aniraku on my phone, tablet or TV?',
+    question: 'Can I watch AnimeLive on my phone, tablet or TV?',
     answer:
-      'Yes. Aniraku runs in any modern browser on phones, tablets, desktops and most TV browsers, and it can be installed as a Progressive Web App without going through an app store.',
+      'Yes. AnimeLive runs in any modern browser on phones, tablets, desktops and most TV browsers, and it can be installed as a Progressive Web App without going through an app store.',
   },
   {
     id: 'report-a-problem',
     question: 'How do I report a broken video or a copyright issue?',
     answer:
-      'Broken videos, wrong subtitles and bad sources can be reported via the DMCA & copyright page (contact@animlive.cc) with the exact URL, title and episode reference.',
+      'Broken videos, wrong subtitles and bad sources can be reported via the DMCA & copyright page (contact@animelive.cc) with the exact URL, title and episode reference.',
   },
   {
     id: 'does-aniraku-track-me',
-    question: 'Does Aniraku track my watch history?',
+    question: 'Does AnimeLive track my watch history?',
     answer:
-      'Aniraku does not share or sell your personal information with anyone for marketing, advertising, or data-broker purposes. Guest watch history and bookmarks are stored in your own browser’s local storage, the site runs no advertising, and metadata requests go directly from your browser to AniList.',
+      'AnimeLive does not share or sell your personal information with anyone for marketing, advertising, or data-broker purposes. Guest watch history and bookmarks are stored in your own browser’s local storage, the site runs no advertising, and metadata requests go directly from your browser to AniList.',
   },
 ];
 
@@ -238,9 +238,9 @@ const Support = styled.footer`
 
 const Faq = () => {
   useSeo({
-    title: 'Frequently Asked Questions — Aniraku',
+    title: 'Frequently Asked Questions — AnimeLive',
     description:
-      'Answers to common questions about Aniraku: what it is, whether it is free and safe, English sub and dub support, where the data comes from, devices, privacy and how to report a broken video.',
+      'Answers to common questions about AnimeLive: what it is, whether it is free and safe, English sub and dub support, where the data comes from, devices, privacy and how to report a broken video.',
     canonicalPath: '/faq',
     jsonLd: [
       breadcrumbLd('Frequently Asked Questions', '/faq'),
@@ -264,7 +264,7 @@ const Faq = () => {
       <HeaderCard>
         <h1>Frequently Asked Questions</h1>
         <p>
-          Quick answers about Aniraku — what the site is, how it stays free,
+          Quick answers about AnimeLive — what the site is, how it stays free,
           which languages it streams, where the data comes from and how to
           report a problem. Everything below applies to the whole site; the
           <Link to='/about'> About page</Link> has the longer version.
@@ -299,7 +299,7 @@ const Faq = () => {
         <Link to='/privacy'>Privacy policy</Link>
         <Link to='/terms'>Terms</Link>
         <a href={PATREON_URL} target='_blank' rel='noreferrer'>
-          Support Aniraku
+          Support AnimeLive
         </a>
         <a href={GITHUB_URL} target='_blank' rel='noreferrer'>
           Source code

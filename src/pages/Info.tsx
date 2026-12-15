@@ -1013,7 +1013,7 @@ const StartOverLink = styled(Link)`
   }
 `;
 
-// main action + caret that opens the list-status menu. In Aniraku the
+// main action + caret that opens the list-status menu. In AnimeLive the
 // bookmark IS the library entry (it carries Watching/Plan to Watch/...),
 // so one split button covers add / change status / remove — no separate
 // favourite. Guest = LS-only; signed-in = LS optimistic + server upsert.
@@ -3546,10 +3546,10 @@ const Info: React.FC = () => {
       : '';
   useSeo({
     title: animeInfo
-      ? `${seoTitle} — Watch ${seoFormat} Online Free | Aniraku`
-      : 'Anime — Aniraku',
+      ? `${seoTitle} — Watch ${seoFormat} Online Free | AnimeLive`
+      : 'Anime — AnimeLive',
     description: animeInfo
-      ? `Watch ${seoTitle} online for free on Aniraku. ${seoFormat}${
+      ? `Watch ${seoTitle} online for free on AnimeLive. ${seoFormat}${
           animeInfo.totalEpisodes
             ? ` · ${animeInfo.totalEpisodes} episodes`
             : ''
@@ -3570,7 +3570,7 @@ const Info: React.FC = () => {
               name: seoTitle,
               url: `${SITE_URL}${seoPath}`,
               description:
-                seoPlot || `Watch ${seoTitle} online for free on Aniraku.`,
+                seoPlot || `Watch ${seoTitle} online for free on AnimeLive.`,
               image: seoImage,
               genre: animeInfo.genres || [],
               ...(seoDate(animeInfo.startDate)
@@ -3585,12 +3585,12 @@ const Info: React.FC = () => {
               inLanguage: 'Japanese',
               provider: {
                 '@type': 'Organization',
-                name: 'Aniraku',
+                name: 'AnimeLive',
                 url: SITE_URL,
               },
               isPartOf: {
                 '@type': 'WebSite',
-                name: 'Aniraku',
+                name: 'AnimeLive',
                 url: SITE_URL,
               },
             },

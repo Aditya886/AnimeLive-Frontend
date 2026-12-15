@@ -179,7 +179,7 @@ const LegalPage = ({ title, eyebrow = 'Trust & transparency', revision = 'August
       <Shell>
         <Header>
           <Eyebrow><FaShieldAlt size={10} /> {eyebrow}</Eyebrow>
-          <BackLink to='/'><FaArrowLeft size={11} /> Back to Aniraku</BackLink>
+          <BackLink to='/'><FaArrowLeft size={11} /> Back to AnimeLive</BackLink>
           <h1>{title}</h1>
           <p>{intro}</p>
           <Revision><span>{revision}</span><span>Plain-language working draft</span><span>Open-source project</span></Revision>
@@ -190,7 +190,7 @@ const LegalPage = ({ title, eyebrow = 'Trust & transparency', revision = 'August
             {sections.map((section) => <a key={section.id} href={`#${section.id}`}>{section.label}</a>)}
           </Contents>
           <Article>
-            <Callout><FaShieldAlt size={14} /> <span>Aniraku is an open-source client and community service. We aim to describe what the product actually does, what third parties control, and how users can ask for help or removal.</span></Callout>
+            <Callout><FaShieldAlt size={14} /> <span>AnimeLive is an open-source client and community service. We aim to describe what the product actually does, what third parties control, and how users can ask for help or removal.</span></Callout>
             {children}
             <Support>
               <Link to='/privacy'>Privacy</Link>

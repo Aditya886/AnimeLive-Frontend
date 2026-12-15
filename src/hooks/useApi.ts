@@ -4,22 +4,22 @@ import {
   playbackUrl, API_BASE } from '../lib/apiBase';
 import { year, getCurrentSeason, getNextSeason } from './useTIme';
 
-// Aniraku data layer — post-Consumet wiring
+// AnimeLive data layer — post-Consumet wiring
 // - Metadata (search, lists, anime info): AniList GraphQL DIRECT to the
-//   Aniraku mirror in production (the deployed browser supplies the
+//   AnimeLive mirror in production (the deployed browser supplies the
 //   Origin/Referer/UA). Localhost uses the Vite proxy because its Origin
-//   is not the Aniraku one. No Pages Function invocation is spent here.
+//   is not the AnimeLive one. No Pages Function invocation is spent here.
 //   Library writes (progress / scores / import / export) go through the
-//   Aniraku Backend (`/api/v1/sync*`, `/api/v1/import|export/*`) which owns
+//   AnimeLive Backend (`/api/v1/sync*`, `/api/v1/import|export/*`) which owns
 //   the OAuth tokens and applies its own provider pacing.
-// - Episodes metadata: Aniraku Backend (AniZip + TMDB merge)
-// - Streaming: Aniraku Backend (POST /api/v1/stream, GET /api/v1/servers)
+// - Episodes metadata: AnimeLive Backend (AniZip + TMDB merge)
+// - Streaming: AnimeLive Backend (POST /api/v1/stream, GET /api/v1/servers)
 
 function ensureUrlEndsWithSlash(url: string): string {
   return url.endsWith('/') ? url : `${url}/`;
 }
 
-// Aniraku API base (streaming + episode metadata). Full switch: no Consumet.
+// AnimeLive API base (streaming + episode metadata). Full switch: no Consumet.
 // Example: VITE_BACKEND_URL="https://<backend-host>/"
 // lib/apiBase owns endpoint resolution (env + runtime assembly) — this
 // module never sees the host as a literal.
@@ -27,7 +27,7 @@ const ANIRAKU_BASE = API_BASE; // '' = same-origin; templates carry the leading 
 
 export const ANIRAKU_API_BASE = ANIRAKU_BASE;
 
-// Subtitle (and other media) URLs from Aniraku arrive RAW — the backend
+// Subtitle (and other media) URLs from AnimeLive arrive RAW — the backend
 // deliberately does not proxy-wrap them (see proxySources in the backend:
 // the web client must wrap them itself with headers + cache nonce).
 export function proxiedMediaUrl(
@@ -44,8 +44,8 @@ export function proxiedMediaUrl(
   return `${playbackUrl(`${ANIRAKU_BASE}/api/v1/proxy`)}?url=${encodeURIComponent(url)}${h}`;
 }
 
-// AniList metadata goes straight to the Aniraku mirror in production: the
-// deployed page's browser supplies the Aniraku Origin/Referer and UA itself,
+// AniList metadata goes straight to the AnimeLive mirror in production: the
+// deployed page's browser supplies the AnimeLive Origin/Referer and UA itself,
 // so no Function invocation is spent on metadata. Local development uses the
 // Vite proxy only because localhost's Origin would be rejected.
 // The host is base64-encoded so it is not a plain literal in the bundle.
@@ -103,17 +103,17 @@ function reportAnilistStatus(unavailable: boolean): void {
 const SKIP_TIMES = ensureUrlEndsWithSlash(
   (import.meta.env.VITE_SKIP_TIMES as string) || 'https://api.aniskip.com/',
 );
-// Plain axios for direct calls (no API-key header — AniList + Aniraku public
+// Plain axios for direct calls (no API-key header — AniList + AnimeLive public
 // endpoints don't use it). Keep a keyed instance only for legacy proxy use.
 const directAxios = axios.create({ timeout: 15000 });
 // Metadata gets a tighter deadline: a stalled mirror should fall back to
 // official AniList quickly instead of holding the page for 15 seconds.
 const graphqlAxios = axios.create({ timeout: 8000 });
-// Aniraku /servers fans out to every provider (up to ~90s server-side), so it
+// AnimeLive /servers fans out to every provider (up to ~90s server-side), so it
 // needs its own long-timeout client. /stream gets 55s per request.
 const anirakuLongAxios = axios.create({ timeout: 100000 });
 
-// AniList -> Aniraku shape adapters (keep UI components untouched)
+// AniList -> AnimeLive shape adapters (keep UI components untouched)
 
 function mapAnilistStatus(s?: string | null): string {
   switch ((s || '').toUpperCase()) {
@@ -378,7 +378,7 @@ export async function anilistQuery(
     const release = await acquireAnilistSlot(priority);
     try {
     let lastError: unknown;
-    // Endpoints in order: the Aniraku mirror first, then official AniList —
+    // Endpoints in order: the AnimeLive mirror first, then official AniList —
     // a slow/unreachable primary can no longer take the site down.
     // GraphQL-level errors do NOT trigger the fallback (the endpoint is up;
     // the query is the problem).
@@ -572,7 +572,7 @@ const animeExtrasCache = createCache('Extras v1');
 const anirakuStreamCache = createOptimizedSessionStorageCache(
   CACHE_SIZE,
   2 * 60 * 1000,
-  'Aniraku Stream v4',
+  'AnimeLive Stream v4',
 );
 
 // AniList GraphQL documents
@@ -1006,9 +1006,9 @@ export async function fetchAnimeInfoBatch(
   return result;
 }
 
-// Episode metadata via Aniraku Backend (AniZip + TMDB merge)
+// Episode metadata via AnimeLive Backend (AniZip + TMDB merge)
 // GET {base}api/v1/anime/{id}/episodes -> { episodes: [{number,title,thumbnail,description,airdate}] }
-// Mapped to Aniraku Episode[] so EpisodeList/Watch keep working.
+// Mapped to AnimeLive Episode[] so EpisodeList/Watch keep working.
 
 // Cold-cache scrapes routinely exceed 15s server-side (the backend waits on
 // AniZip/TMDB), so this endpoint gets its own patient client — the 15s
@@ -1060,7 +1060,7 @@ export async function fetchAnimeEpisodes(
   throw lastError;
 }
 
-// Streaming via Aniraku Backend (NEW — numeric AniList IDs)
+// Streaming via AnimeLive Backend (NEW — numeric AniList IDs)
 // POST {base}api/v1/stream { animeId, episode, lang, provider?, quality? }
 // GET  {base}api/v1/servers?animeId=&episode=&lang=
 // Response: { sources: [{url,type,quality,subtitles[]}], headers, intro/outro, downloads, servers }

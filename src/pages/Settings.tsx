@@ -845,13 +845,13 @@ export const Settings: React.FC = () => {
   const { theme: themeMode, setTheme } = useTheme();
 
   // Supabase session + profiles row from the AuthProvider (the same
-  // source Aniraku's useAuth exposed: email, verification, created_at,
+  // source AnimeLive's useAuth exposed: email, verification, created_at,
   // signOut). null context = rendered outside the provider → treat as guest.
   const auth = useAuth();
   const user = auth?.user ?? null;
   const profile = auth?.profile ?? null;
 
-  // NSFW toggle (Aniraku Settings Content card)
+  // NSFW toggle (AnimeLive Settings Content card)
   const { nsfwEnabled, updateNsfw } = useNsfw();
   const [nsfwSaving, setNsfwSaving] = useState(false);
 
@@ -883,7 +883,7 @@ export const Settings: React.FC = () => {
       )
     : [];
 
-  // Aniraku fetches the authorize URL first (a bare redirect can't carry the
+  // AnimeLive fetches the authorize URL first (a bare redirect can't carry the
   // Bearer header), then hands the browser off — SAME TAB (location.href).
   const handleConnect = async (provider: string): Promise<void> => {
     if (syncBusy[provider]) return;
@@ -1243,7 +1243,7 @@ export const Settings: React.FC = () => {
       const rows = readLocalHistoryRows();
 
       await clearWatchHistory({ userId: user?.id ?? null });
-      // Aniraku also dropped the episode-progress tracker with history
+      // AnimeLive also dropped the episode-progress tracker with history
       try {
         localStorage.removeItem(EPISODE_TRACK_KEY);
         localStorage.removeItem('aniraku-episode-track');
@@ -1273,7 +1273,7 @@ export const Settings: React.FC = () => {
       const entries = readLocalBookmarks();
       const userId = user?.id ?? null;
       if (userId) {
-        // Server-first, mirroring old Aniraku handleClearBookmarks — a failed
+        // Server-first, mirroring old AnimeLive handleClearBookmarks — a failed
         // server delete aborts before touching local data.
         const { error } = await supabase
           .from('bookmarks')
@@ -1367,7 +1367,7 @@ export const Settings: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
   const [deleteErr, setDeleteErr] = useState('');
 
-  // Old Aniraku clearAnirakuStorage — wipe ONLY what this app owns, never
+  // Old AnimeLive clearAnirakuStorage — wipe ONLY what this app owns, never
   // localStorage wholesale (other apps share the origin on the live site).
   const wipeAppLocalStorage = (): void => {
     try {
@@ -1398,7 +1398,7 @@ export const Settings: React.FC = () => {
     setDeleteErr('');
 
     try {
-      // Old Aniraku called this RPC from the browser with
+      // Old AnimeLive called this RPC from the browser with
       // the anon key on this same Supabase project — when the server exposes
       // it, it removes the auth user and everything attached.
       let rpcOk = false;
@@ -1451,7 +1451,7 @@ export const Settings: React.FC = () => {
 
       wipeAppLocalStorage();
       // Persistent AuthProvider state must not keep the deleted user looking
-      // signed in (Aniraku handleDelete: signOut after the server delete).
+      // signed in (AnimeLive handleDelete: signOut after the server delete).
       await auth.signOut();
 
       if (!rpcOk && !wipedClean) {
@@ -1872,7 +1872,7 @@ export const Settings: React.FC = () => {
     </PreferencesTable>
   );
 
-  // Danger Zone (Aniraku renderDangerCard: arm → type DELETE → delete)
+  // Danger Zone (AnimeLive renderDangerCard: arm → type DELETE → delete)
   const renderDangerCard = () => {
     if (!user) return null;
     return (

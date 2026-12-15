@@ -34,7 +34,7 @@ interface MediaSourceProps {
   nextEpisodenumber?: string;
   /** Series display name — labels the download pill. */
   seriesTitle?: string;
-  // All Aniraku servers for this episode (direct HLS + embed providers).
+  // All AnimeLive servers for this episode (direct HLS + embed providers).
   serversSub?: any[];
   serversDub?: any[];
   /** `${lang}:${name}` selection key (never a bare name — see above). */

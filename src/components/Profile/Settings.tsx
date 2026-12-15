@@ -251,7 +251,7 @@ const StyledInput = styled.input`
   }
 `;
 
-// Provider connection badge (Aniraku `Badge`, ok/off variants)
+// Provider connection badge (AnimeLive `Badge`, ok/off variants)
 const Badge = styled.span<{ $ok: boolean }>`
   display: inline-block;
   padding: 0.05rem 0.45rem;
@@ -498,7 +498,7 @@ export const Settings: React.FC = () => {
     }
   };
 
-  // Aniraku handleNsfwToggle: saving guard + account
+  // AnimeLive handleNsfwToggle: saving guard + account
   // upsert via updateNsfw (optimistic publish) + success/error toasts.
   const handleNsfwToggle = async (next: boolean): Promise<void> => {
     if (nsfwSaving) return;
@@ -688,7 +688,7 @@ export const Settings: React.FC = () => {
         {MEDIA_ROWS.map(renderRow)}
       </PreferencesTable>
 
-      {/* Mission 2 — Content card (Aniraku Settings.jsx:611-634): NSFW toggle
+      {/* Mission 2 — Content card (AnimeLive Settings.jsx:611-634): NSFW toggle
           over user_settings `nsfw_enabled`, default hidden/off */}
       <PreferencesTable>
         <SectionTitle>Content</SectionTitle>
@@ -722,7 +722,7 @@ export const Settings: React.FC = () => {
         )}
       </PreferencesTable>
 
-      {/* Mission 2 — Library Sync card (Aniraku Settings.jsx:636-731):
+      {/* Mission 2 — Library Sync card (AnimeLive Settings.jsx:636-731):
           connect/disconnect/status/refresh over /api/v1/sync*; guests get the
           login pointer instead of dead Connect buttons */}
       <PreferencesTable>
@@ -730,7 +730,7 @@ export const Settings: React.FC = () => {
         <Row>
           <RowLabel>
             <RowDescription>
-              Keep Aniraku in step with your MyAnimeList and AniList libraries.
+              Keep AnimeLive in step with your MyAnimeList and AniList libraries.
               When you finish an episode here, your progress is pushed to every
               connected service automatically.
             </RowDescription>
@@ -828,13 +828,13 @@ export const Settings: React.FC = () => {
             <RowDescription>
               Connecting opens {PROVIDER_LABELS.mal} /{' '}
               {PROVIDER_LABELS.anilist} and asks only for permission to update
-              your library list — no password is ever shared with Aniraku.
+              your library list — no password is ever shared with AnimeLive.
             </RowDescription>
           </RowLabel>
         </Row>
       </PreferencesTable>
 
-      {/* Mission 2 — Account card, password block only (Aniraku
+      {/* Mission 2 — Account card, password block only (AnimeLive
           Settings.jsx:523-549 + :760-796): visible only when the Supabase
           session carries an email */}
       {canChangePassword && (
@@ -900,7 +900,7 @@ export const Settings: React.FC = () => {
           <RowLabel>
             <RowTitle>Clear Watch History</RowTitle>
             <RowDescription>
-              Remove all watching entries from this device and your Aniraku
+              Remove all watching entries from this device and your AnimeLive
               account. This won&apos;t affect your AniList account.
             </RowDescription>
           </RowLabel>

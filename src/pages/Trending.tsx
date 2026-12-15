@@ -8,7 +8,7 @@ import { fetchAdvancedSearch } from '../index';
 import CardItem from '../components/Cards/CardItem';
 import { SkeletonCard } from '../components/Skeletons/Skeletons';
 import { Anime } from '../index';
-// NSFW gate — Aniraku shelf filtering: browse
+// NSFW gate — AnimeLive shelf filtering: browse
 // results run through filterAdult (Hentai-genre rule, default OFF → hidden).
 import { filterAdult, useNsfw } from '../hooks/useNsfw';
 import { useEdgeFade } from '../hooks/useEdgeFade';
@@ -764,9 +764,9 @@ const Trending = () => {
   const ranked = useMemo(() => leaderboard.slice(1), [leaderboard]);
 
   useSeo({
-    title: 'Trending Anime — Most Popular This Season | Aniraku',
+    title: 'Trending Anime — Most Popular This Season | AnimeLive',
     description:
-      'Browse the top trending anime by season and year on Aniraku. Discover the most popular airing, upcoming, and classic titles — watch online free in HD with subtitles and dubs.',
+      'Browse the top trending anime by season and year on AnimeLive. Discover the most popular airing, upcoming, and classic titles — watch online free in HD with subtitles and dubs.',
     canonicalPath: '/trending',
     jsonLd: breadcrumbLd('Trending', '/trending'),
   });
@@ -874,7 +874,7 @@ const Trending = () => {
   return (
     <Page className='pageShell animFadeIn'>
       <Intro className='pageIntro'>
-        <p className='pageKicker'>Aniraku chart</p>
+        <p className='pageKicker'>AnimeLive chart</p>
         <h1 className='pageTitle'>
           Trending
           <span>

@@ -349,7 +349,7 @@ export function useWatchHistory(): UseWatchHistoryResult {
       removeAnimeLocal(animeId);
       refresh();
 
-      // Server mirror (Aniraku removeWatchHistoryEntries): drop the anime's
+      // Server mirror (AnimeLive removeWatchHistoryEntries): drop the anime's
       // `watch_history` rows for the session user and forget its sync
       // snapshot so the throttled engine cannot re-upload them.
       forgetSyncedAnime(animeId);

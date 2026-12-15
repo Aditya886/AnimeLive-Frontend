@@ -29,6 +29,7 @@ const DEFAULT_AHEAD_COUNT = 4;
 
 interface PoolEntry {
   promise: Promise<ArrayBuffer>;
+  controller: AbortController;
   bytes: number;
   createdAt: number;
   /** True once hls.js has consumed this entry (evict first). */
@@ -88,6 +89,13 @@ export function configureSegmentPool(
 /** Forget all pooled state (signed URLs rotate per source/episode). */
 export function resetSegmentPool(): void {
   generation += 1;
+  for (const entry of pool.values()) {
+    try {
+      entry.controller.abort();
+    } catch {
+      // ignore abort errors
+    }
+  }
   pool = new Map();
   poolBytes = 0;
   inFlight = 0;
@@ -127,16 +135,24 @@ function fetchIntoPool(
         : `bytes=${rangeStart}-`;
   }
   const trequest = performance.now();
+  const controller = new AbortController();
   const promise = (async () => {
     const res = await fetch(url, {
       headers,
       cache: 'default',
       priority: 'high',
+      signal: controller.signal,
     } as RequestInit);
     if (!res.ok) throw new Error(`segment prefetch ${res.status}`);
     const buf = await res.arrayBuffer();
-    // Server ignored the Range header → slice to the exact window.
-    if (rangeStart != null && rangeEnd != null) {
+    // Only slice if the server ignored the Range header (200 OK full body).
+    // A 206 Partial Content response already contains only the requested slice.
+    if (
+      rangeStart != null &&
+      rangeEnd != null &&
+      res.status !== 206 &&
+      buf.byteLength >= rangeEnd
+    ) {
       return buf.slice(rangeStart, rangeEnd);
     }
     return buf;
@@ -144,6 +160,7 @@ function fetchIntoPool(
 
   const entry: PoolEntry = {
     promise: promise.then((buf) => buf),
+    controller,
     bytes: 0,
     createdAt: Date.now(),
     delivered: false,

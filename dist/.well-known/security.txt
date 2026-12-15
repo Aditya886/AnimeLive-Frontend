@@ -1,4 +1,4 @@
-Contact: mailto:sho.islam0311@proton.me
+Contact: mailto:contact@animelive.cc
 Expires: 2027-11-10T00:00:00.000Z
 Preferred-Languages: en
-Canonical: https://www.aniraku.tech/.well-known/security.txt
+Canonical: https://animelive.cc/.well-known/security.txt

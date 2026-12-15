@@ -5,7 +5,7 @@
 // quota, and playback/metadata traffic is far too high. The production build
 // reads the base64 backend host (VITE_BACKEND_HOST_B64, falling back to
 // VITE_PLAYBACK_HOST_B64) and calls the backend directly; the backend's CORS
-// gate trusts the Aniraku origins.
+// gate trusts the AnimeLive origins.
 //
 // In development the Vite proxy keeps every call same-origin so localhost's
 // Origin is rewritten by the dev server.

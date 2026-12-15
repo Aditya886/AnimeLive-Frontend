@@ -1,6 +1,6 @@
 // Anime title artwork (logo wordmarks) for hero/banner surfaces.
 //
-// Primary source — the Aniraku backend's fast logo endpoint:
+// Primary source — the AnimeLive backend's fast logo endpoint:
 //   GET {API_BASE}api/v1/anime/{anilistId}/logo
 //     → 200 {"logo": "https://image.tmdb.org/t/p/w780/....png"}
 //     → 404 {"error":"anime not found"} (no logo for this title)

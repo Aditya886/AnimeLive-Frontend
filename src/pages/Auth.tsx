@@ -1,5 +1,5 @@
 // Login / signup / forgot-password screen, selected by `mode`. Every
-// user-visible brand string says "Aniraku". UI availability honours
+// user-visible brand string says "AnimeLive". UI availability honours
 // isSupabaseConfigured (username check and recovery request gate);
 // login/signup attempts surface the transport error from the placeholder
 // client when env vars are missing.
@@ -717,7 +717,7 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
     noindex: true,
   });
 
-  // Aniraku route titles.
+  // AnimeLive route titles.
   useEffect(() => {
     const previousTitle = document.title;
     document.title = isForgot

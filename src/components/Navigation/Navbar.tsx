@@ -27,7 +27,7 @@ import { showToast } from '../Toaster';
 
 // Public-facing chrome: a brand lockup on the left and one floating nav
 // island on the right. The island mirrors the page architecture users
-// expect from a modern film/TV service while keeping Aniraku's routes,
+// expect from a modern film/TV service while keeping AnimeLive's routes,
 // account state and notification drawer intact.
 
 const PRIMARY_LINKS = [
@@ -62,7 +62,7 @@ const Navbar = () => {
     supabaseProfile?.display_name ||
     supabaseProfile?.username ||
     userData?.name ||
-    'Aniraku member';
+    'AnimeLive member';
   const displayEmail = supabaseUser?.email || '';
   const avatar =
     (supabaseUser &&
@@ -153,9 +153,9 @@ const Navbar = () => {
   return (
     <>
       <header className={`topBar${scrolled ? ' scrolled' : ''}`}>
-        <Link to='/' className='brandLockup' aria-label='Aniraku home'>
+        <Link to='/' className='brandLockup' aria-label='AnimeLive home'>
           <img src={BRAND_LOGO} alt='' width='35' height='35' />
-          <span>Aniraku</span>
+          <span>AnimeLive</span>
         </Link>
 
         <div className='navIsland'>
@@ -227,8 +227,8 @@ const Navbar = () => {
               href='https://discord.com/invite/kFajq9R9Ft'
               target='_blank'
               rel='noopener noreferrer'
-              aria-label='Join the Aniraku Discord'
-              title='Join the Aniraku Discord'
+              aria-label='Join the AnimeLive Discord'
+              title='Join the AnimeLive Discord'
             >
               <FaDiscord aria-hidden='true' />
             </a>
@@ -237,8 +237,8 @@ const Navbar = () => {
               href='https://t.me/aniraku_updates'
               target='_blank'
               rel='noopener noreferrer'
-              aria-label='Join Aniraku on Telegram'
-              title='Join Aniraku on Telegram'
+              aria-label='Join AnimeLive on Telegram'
+              title='Join AnimeLive on Telegram'
             >
               <FaTelegram aria-hidden='true' />
             </a>
@@ -285,7 +285,7 @@ const Navbar = () => {
                     </span>
                   )}
                   <div className='menuAccountText'>
-                    <strong>{signedIn ? displayName : 'Welcome to Aniraku'}</strong>
+                    <strong>{signedIn ? displayName : 'Welcome to AnimeLive'}</strong>
                     <span>
                       {signedIn
                         ? displayEmail || 'Signed in'
@@ -369,7 +369,7 @@ const Navbar = () => {
                   rel='noopener noreferrer'
                 >
                   <FaTelegram aria-hidden='true' />
-                  Join Aniraku on Telegram
+                  Join AnimeLive on Telegram
                 </a>
                 <div className='menuDivider' />
                 <Link to='/settings' className='menuItem' role='menuitem'>
@@ -399,7 +399,7 @@ const Navbar = () => {
                   }}
                 >
                   <FiHeart aria-hidden='true' />
-                  Support Aniraku
+                  Support AnimeLive
                 </button>
               </div>
             </div>

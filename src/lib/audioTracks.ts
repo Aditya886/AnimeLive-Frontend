@@ -1,6 +1,6 @@
 // Whole-anime sub/dub track counts.
 //
-// Primary source — the Aniraku backend's fast track endpoint the user added
+// Primary source — the AnimeLive backend's fast track endpoint the user added
 // alongside the slow /servers provider fan-out:
 //   GET {API_BASE}api/v1/anime/{anilistId}/track
 //     → 200 {"sub": <exact count>, "dub": <exact count>}

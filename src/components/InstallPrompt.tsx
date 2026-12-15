@@ -1,5 +1,5 @@
 // PWA install prompt — captures Chrome/Android's `beforeinstallprompt` and
-// surfaces a small "Install Aniraku" pill (bottom-left, above the home bar)
+// surfaces a small "Install AnimeLive" pill (bottom-left, above the home bar)
 // once per visitor until they install or dismiss it. iOS Safari doesn't fire
 // the event, so nothing shows there (its install path is the share menu —
 // not something a site can prompt for).
@@ -133,7 +133,7 @@ export const InstallPrompt = () => {
       await prompt.prompt();
       const { outcome } = await prompt.userChoice;
       if (outcome === 'accepted') {
-        showToastSilently('Aniraku was installed.');
+        showToastSilently('AnimeLive was installed.');
       }
     } catch {
       // prompt declined/unavailable — the pill just closes
@@ -154,9 +154,9 @@ export const InstallPrompt = () => {
   if (!visible) return null;
 
   return (
-    <Pill role='dialog' aria-label='Install Aniraku'>
+    <Pill role='dialog' aria-label='Install AnimeLive'>
       <span>
-        <strong>Install Aniraku</strong>
+        <strong>Install AnimeLive</strong>
         <br />
         Full-screen playback, offline-ready, straight from your home screen.
       </span>

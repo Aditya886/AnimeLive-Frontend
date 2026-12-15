@@ -28,7 +28,7 @@ import { fetchContinueWatching } from '../../lib/api/progress';
 // `watch_history` server row), normalized to the ContinueWatching
 // candidate shape.
 interface ContinueCard {
-  /** `animeId:episodeNumber` — Aniraku merge key (`${animeId}-${episode}`). */
+  /** `animeId:episodeNumber` — AnimeLive merge key (`${animeId}-${episode}`). */
   key: string;
   animeId: string;
   number: number;
@@ -289,7 +289,7 @@ export const EpisodeCard: React.FC = () => {
   }, [historyRevision]);
 
   // Session-scoped server fetch (supabase.auth via lib/sync — no auth hook),
-  // mirroring Aniraku's `if (!user) return` + fetch-on-user effect.
+  // mirroring AnimeLive's `if (!user) return` + fetch-on-user effect.
   useEffect(() => {
     let cancelled = false;
     const unsubscribe = subscribeToSession((userId) => {

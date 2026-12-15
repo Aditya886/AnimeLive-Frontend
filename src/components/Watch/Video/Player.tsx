@@ -189,7 +189,7 @@ type PlayerProps = {
   // MAL id — used ONLY for AniSkip (episode skip times). Never for streaming.
   malId?: string | number;
   // Optional server-picker override: direct HLS URL (+ subs + headers) from
-  // the user-selected Aniraku server. When set, /stream is not called.
+  // the user-selected AnimeLive server. When set, /stream is not called.
   srcOverride?: string | null;
   // Source kind from the server pool. Proxied URLs carry no file extension,
   // so the player cannot infer HLS from the URL alone.
@@ -267,7 +267,7 @@ type PlaybackCandidate = {
   subs: { url: string; lang: string; label: string }[];
   headers: Record<string, string>;
   quality?: string;
-  // `${lang}:${name}` of the Aniraku server this URL belongs to. Direct
+  // `${lang}:${name}` of the AnimeLive server this URL belongs to. Direct
   // server-pool candidates carry it explicitly; /stream candidates infer it
   // from a URL match. Used to exclude a dead server from later fallbacks.
   serverKey?: string | null;
@@ -1530,8 +1530,8 @@ function selectLevelForQualityTarget(
   })[0];
 }
 
-// Ended-overlay actions: card-styled text buttons. Aniraku's var
-// names lead; Aniraku's theme name then a literal cover other themes.
+// Ended-overlay actions: card-styled text buttons. AnimeLive's var
+// names lead; AnimeLive's theme name then a literal cover other themes.
 const navBtnStyle = {
   background: 'var(--bg-card, var(--global-card-bg, rgba(255,255,255,0.07)))',
   padding: '10px 18px',
@@ -1591,7 +1591,7 @@ export function Player({
     hasTriggeredEnd: false,
   });
   const { settings, setSettings } = useSettings();
-  // Provider progress sync bridge (restored Aniraku syncWatchProgress):
+  // Provider progress sync bridge (restored AnimeLive syncWatchProgress):
   // video ended → `completed`, 60% threshold → `watching`. Fire-and-forget
   // with aggregated toasts; history-paused freezes provider pushes too.
   // (`watching` pushes throttle at 60s/episode inside lib/providerSync.)
@@ -1681,7 +1681,7 @@ export function Player({
     intro?: { start: number; end: number };
     outro?: { start: number; end: number };
   }>({});
-  // Human track labels + English default (mirrors Aniraku track picking).
+  // Human track labels + English default (mirrors AnimeLive track picking).
   const prettySubLabel = (t: { url: string; lang: string; label: string }, i: number) => {
     if (t.label) return t.label;
     const lang = (t.lang || '').toLowerCase();
@@ -1785,7 +1785,7 @@ export function Player({
   } | null>(null);
   const pendingResumeRef = useRef<number | null>(null);
   // Recovery-position bookkeeping: the token identifies the current episode
-  // load (Aniraku keys its resume fetch on [animeId, epNumber]); the applied
+  // load (AnimeLive keys its resume fetch on [animeId, epNumber]); the applied
   // flag enforces SEEK-ONCE per episode load so a late server row can never
   // yank a playing video or loop against the skip-mirror/chapter effects;
   // the instance token ties a live ArtPlayer build to its episode load so a
@@ -2142,14 +2142,14 @@ export function Player({
     void fetchAndProcessSkipTimes();
   }, [animeId, episode, malId, embedded, embedMissing, streamRetry]);
 
-  // One lookup per episode load, keyed like Aniraku's [animeId, epNumber]:
+  // One lookup per episode load, keyed like AnimeLive's [animeId, epNumber]:
   // - signed-in → server-first: the `watch_history` reader
   // (fetchServerHistoryRows), local fills gaps / leads — the merge
   //    precedence is max(progress); the native store carries no timestamp,
-  // so Aniraku's newest-timestamp tiebreak can't be literally.
+  // so AnimeLive's newest-timestamp tiebreak can't be literally.
   //  - guest → the documented local stores only (`all_episode_times` +
   //    watchHistory's merged rows, which also fold `aniraku-watch-history`).
-  // Discard rule: only Aniraku's RESUME_MIN_TIME (>30s) — stored=0 / short
+  // Discard rule: only AnimeLive's RESUME_MIN_TIME (>30s) — stored=0 / short
   // positions never seek; the reference has NO near-end restart rule.
   // Apply paths (seed consumed once per episode load via resumeAppliedRef):
   //  - A valid seed now OPENS the 3-second countdown dialog instead
@@ -2279,6 +2279,12 @@ export function Player({
   // Playback error → advance to the next untried server, then refresh once.
   // Shared by ArtPlayer's video:error handler and the hls.js fatal path.
   function advanceOnError() {
+    const currentPos = Math.floor(
+      Number(artInstanceRef.current?.video?.currentTime) || 0,
+    );
+    if (currentPos > 5 && pendingResumeRef.current == null) {
+      pendingResumeRef.current = currentPos;
+    }
     const candidates = candidatesRef.current;
     const current = candidates[candidateIndexRef.current];
     markCandidateFailed(current);
@@ -2378,7 +2384,7 @@ export function Player({
     }
   }
 
-  // Proxied Aniraku URLs (/api/v1/proxy?...) carry no file extension, so
+  // Proxied AnimeLive URLs (/api/v1/proxy?...) carry no file extension, so
   // vidstack cannot infer the loader — declare HLS explicitly or it falls
   // back to video/mp4 and playback fails ("could not find a loader").
   function detectHls(url: string, declared?: string) {
@@ -2725,7 +2731,7 @@ export function Player({
 
   // FlixCloud reads its own autoPlay/skI/skO params — autoSkip rides along so
   // embeds honor the same setting as HLS playback. (animePahe/kwik
-  // iframe proxy is N/A: Embeds are FlixCloud via Aniraku.)
+  // iframe proxy is N/A: Embeds are FlixCloud via AnimeLive.)
   useEffect(() => {
     if (!embeddedUrl) {
       setBuiltEmbeddedUrl('');
@@ -3442,7 +3448,7 @@ export function Player({
             /[^0-9a-zA-Z]+/g,
             '-',
           );
-          anchor.download = `Aniraku-E${episode}-${stamp}.png`;
+          anchor.download = `AnimeLive-E${episode}-${stamp}.png`;
           document.body.appendChild(anchor);
           anchor.click();
           anchor.remove();
@@ -3527,7 +3533,7 @@ export function Player({
             '<div style="width: 60px; height: 60px; margin: auto; color: white;"><svg version="1.1" class="svg-loader" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" viewBox="0 0 80 80" style="width:100%;height:100%"><path fill="currentColor" d="M10,40c0,0,0-0.4,0-1.1c0-0.3,0-0.8,0-1.3c0-0.3,0-0.5,0-0.8c0-0.3,0.1-0.6,0.1-0.9c0.1-0.6,0.1-1.4,0.2-2.1c0.2-0.8,0.3-1.6,0.5-2.5c0.2-0.9,0.6-1.8,0.8-2.8c0.3-1,0.8-1.9,1.2-3c0.5-1,1.1-2,1.7-3.1c0.7-1,1.4-2.1,2.2-3.1c1.6-2.1,3.7-3.9,6-5.6c2.3-1.7,5-3,7.9-4.1c0.7-0.2,1.5-0.4,2.2-0.7c0.7-0.3,1.5-0.3,2.3-0.5c0.8-0.2,1.5-0.3,2.3-0.4l1.2-0.1l0.6-0.1l0.3,0l0.1,0l0.1,0l0,0c0.1,0-0.1,0,0.1,0c1.5,0,2.9-0.1,4.5,0.2c0.8,0.1,1.6,0.1,2.4,0.3c0.8,0.2,1.5,0.3,2.3,0.5c3,0.8,5.9,2,8.5,3.6c2.6,1.6,4.9,3.4,6.8,5.4c1,1,1.8,2.1,2.7,3.1c0.8,1.1,1.5,2.1,2.1,3.2c0.6,1.1,1.2,2.1,1.6,3.1c0.4,1,0.9,2,1.2,3c0.3,1,0.6,1.9,0.8,2.7c0.2,0.9,0.3,1.6,0.5,2.4c0.1,0.4,0.1,0.7,0.2,1c0,0.3,0.1,0.6,0.1,0.9c0.1,0.6,0.1,1,0.1,1.4C74,39.6,74,40,74,40c0.2,2.2-1.5,4.1-3.7,4.3s-4.1-1.5-4.3-3.7c0-0.1,0-0.2,0-0.3l0-0.4c0,0,0-0.3,0-0.9c0-0.3,0-0.7,0-1.1c0-0.2,0-0.5,0-0.7c0-0.2-0.1-0.5-0.1-0.8c-0.1-0.6-0.1-1.2-0.2-1.9c-0.1-0.7-0.3-1.4-0.4-2.2c-0.2-0.8-0.5-1.6-0.7-2.4c-0.3-0.8-0.7-1.7-1.1-2.6c-0.5-0.9-0.9-1.8-1.5-2.7c-0.6-0.9-1.2-1.8-1.9-2.7c-1.4-1.8-3.2-3.4-5.2-4.9c-2-1.5-4.4-2.7-6.9-3.6c-0.6-0.2-1.3-0.4-1.9-0.6c-0.7-0.2-1.3-0.3-1.9-0.4c-1.2-0.3-2.8-0.4-4.2-0.5l-2,0c-0.7,0-1.4,0.1-2.1,0.1c-0.7,0.1-1.4,0.1-2,0.3c-0.7,0.1-1.3,0.3-2,0.4c-2.6,0.7-5.2,1.7-7.5,3.1c-2.2,1.4-4.3,2.9-6,4.7c-0.9,0.8-1.6,1.8-2.4,2.7c-0.7,0.9-1.3,1.9-1.9,2.8c-0.5,1-1,1.9-1.4,2.8c-0.4,0.9-0.8,1.8-1,2.6c-0.3,0.9-0.5,1.6-0.7,2.4c-0.2,0.7-0.3,1.4-0.4,2.1c-0.1,0.3-0.1,0.6-0.2,0.9c0,0.3-0.1,0.6-0.1,0.8c0,0.5-0.1,0.9-0.1,1.3C10,39.6,10,40,10,40z"><animateTransform attributeType="xml" attributeName="transform" type="rotate" from="0 40 40" to="360 40 40" dur="0.8s" repeatCount="indefinite"/></path><path fill="currentColor" d="M62,40.1c0,0,0,0.2-0.1,0.7c0,0.2,0,0.5-0.1,0.8c0,0.2,0,0.3,0,0.5c0,0.2-0.1,0.4-0.1,0.7c-0.1,0.5-0.2,1-0.3,1.6c-0.2,0.5-0.3,1.1-0.5,1.8c-0.2,0.6-0.5,1.3-0.7,1.9c-0.3,0.7-0.7,1.3-1,2.1c-0.4,0.7-0.9,1.4-1.4,2.1c-0.5,0.7-1.1,1.4-1.7,2c-1.2,1.3-2.7,2.5-4.4,3.6c-1.7,1-3.6,1.8-5.5,2.4c-2,0.5-4,0.7-6.2,0.7c-1.9-0.1-4.1-0.4-6-1.1c-1.9-0.7-3.7-1.5-5.2-2.6c-1.5-1.1-2.9-2.3-4-3.7c-0.6-0.6-1-1.4-1.5-2c-0.4-0.7-0.8-1.4-1.2-2c-0.3-0.7-0.6-1.3-0.8-2c-0.2-0.6-0.4-1.2-0.6-1.8c-0.1-0.6-0.3-1.1-0.4-1.6c-0.1-0.5-0.1-1-0.2-1.4c-0.1-0.9-0.1-1.5-0.1-2c0-0.5,0-0.7,0-0.7s0,0.2,0.1,0.7c0.1,0.5,0,1.1,0.2,2c0.1,0.4,0.2,0.9,0.3,1.4c0.1,0.5,0.3,1,0.5,1.6c0.2,0.6,0.4,1.1,0.7,1.8c0.3,0.6,0.6,1.2,0.9,1.9c0.4,0.6,0.8,1.3,1.2,1.9c0.5,0.6,1,1.3,1.6,1.8c1.1,1.2,2.5,2.3,4,3.2c1.5,0.9,3.2,1.6,5,2.1c1.8,0.5,3.6,0.6,5.6,0.6c1.8-0.1,3.7-0.4,5.4-1c1.7-0.6,3.3-1.4,4.7-2.4c1.4-1,2.6-2.1,3.6-3.3c0.5-0.6,0.9-1.2,1.3-1.8c0.4-0.6,0.7-1.2,1-1.8c0.3-0.6,0.6-1.2,0.8-1.8c0.2-0.6,0.4-1.1,0.5-1.7c0.1-0.5,0.2-1,0.3-1.5c0.1-0.4,0.1-0.8,0.1-1.2c0-0.2,0-0.4,0.1-0.5c0-0.2,0-0.4,0-0.5c0-0.3,0-0.6,0-0.8c0-0.5,0-0.7,0-0.7c0-1.1,0.9-2,2-2s2,0.9,2,2C62,40,62,40.1,62,40.1z"><animateTransform attributeType="xml" attributeName="transform" type="rotate" from="0 40 40" to="-360 40 40" dur="0.6s" repeatCount="indefinite"/></path></svg></div>',
         },
         hotkey: false,
-        // Player accent resolved from the app theme token — Aniraku violet
+        // Player accent resolved from the app theme token — AnimeLive violet
         // (--player-secondary-color, amber) highlights skip chapters on the
         // bar. Keeping it theme-driven is deliberate: the player follows
         // whatever accent the site theme defines.
@@ -3638,13 +3644,13 @@ export function Player({
             },
           },
         ],
-        // Aniraku brand mark: top-left, fades in with the control chrome
+        // AnimeLive brand mark: top-left, fades in with the control chrome
         // (visibility is driven by the .art-control-show class in CSS —
         // no JS toggling). Points at the app's own logo asset.
         layers: [
           {
             name: 'brand',
-            html: `<span class="watch-brand-mark"><img src="${anirakuLogo}" alt="" draggable="false" /><span>Aniraku</span></span>`,
+            html: `<span class="watch-brand-mark"><img src="${anirakuLogo}" alt="" draggable="false" /><span>AnimeLive</span></span>`,
           },
         ],
         settings: [
@@ -3917,6 +3923,8 @@ export function Player({
                 lowLatencyMode: false,
                 appendInSequenceGaps: true,
                 forceKeyFrameOnDiscontinuity: true,
+                maxBufferHole: 0.5,
+                nudgeMaxRetry: 5,
                 ...getHlsLoadPolicies(),
                 defaultAudioCodec: 'mp4a.40.2',
                 fetchSetup: (context: { url: string }, init: any = {}) => {
@@ -3938,14 +3946,12 @@ export function Player({
               let lastNetworkErrorAt = 0;
               let forcedLevel: number | null = null;
               let forcedQualityLabel: string | null = null;
-              video.addEventListener(
-                'playing',
-                () => {
-                  playbackStarted = true;
-                  networkErrorStreak = 0;
-                },
-                { once: true },
-              );
+              const onVideoPlaying = () => {
+                playbackStarted = true;
+                networkErrorStreak = 0;
+                mediaRetries = 0;
+              };
+              video.addEventListener('playing', onVideoPlaying);
               const fail = () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
                 advanceOnError();
@@ -3954,6 +3960,9 @@ export function Player({
                 if (disposed || buildIdRef.current !== myBuildId) return;
                 if (!data?.fatal) {
                   if (data?.type !== HlsCtor.ErrorTypes.NETWORK_ERROR) return;
+                  // Ignore aborted requests (e.g. user seeking) so they don't
+                  // trigger a spurious stream reload.
+                  if (video.seeking || data?.response?.code === 0) return;
                   const now = Date.now();
                   networkErrorStreak =
                     now - lastNetworkErrorAt <= 15_000
@@ -4363,7 +4372,12 @@ export function Player({
               });
               hls.on(HlsCtor.Events.FRAG_BUFFERED, () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
+                networkErrorStreak = 0;
+                mediaRetries = 0;
                 warmUpcomingSegments();
+              });
+              video.addEventListener('seeking', () => {
+                resetSegmentPool();
               });
               video.addEventListener('seeked', warmUpcomingSegments);
               hls.on(HlsCtor.Events.LEVEL_SWITCHED, () => {
@@ -4413,13 +4427,6 @@ export function Player({
                 // hlsQualitySyncRef (assigned by the latest menu setup).
                 hlsQualitySyncRef?.();
               });
-              const played = video.play() as unknown;
-              if (
-                played &&
-                typeof (played as Promise<void>).catch === 'function'
-              ) {
-                (played as Promise<void>).catch(() => {});
-              }
               resetSegmentPool();
               try {
                 hls.loadSource(hlsTransportPlan[hlsTransportIndex]);
@@ -4951,7 +4958,7 @@ export function Player({
       // (`hotkey: false` in playerConfig) so nothing
       // double-fires from inside art either.
       //
-      // Plain unmodified keys only: Aniraku declares `ctrl`
+      // Plain unmodified keys only: AnimeLive declares `ctrl`
       // but never reads it — we implement that guard and extend it to
       // shift/alt because useGlobalShortcuts owns every modified chord
       // (Shift+D/M/N/P/B/T/V/?, Ctrl/Cmd+S, Ctrl/Cmd/Meta+, …); with it the
@@ -4961,15 +4968,15 @@ export function Player({
       // player-side KeyT would double-toggle through Watch's single
       // `aniraku:shortcut` listener). KeyD/KeyS cycle the pools Watch hands
       // down via sourceCycleRef.
-      // KeyK is our one addition — Aniraku has no K, but the app's own
-      // ShortcutsPopup advertises "K / Space". Aniraku's handler contains
+      // KeyK is our one addition — AnimeLive has no K, but the app's own
+      // ShortcutsPopup advertises "K / Space". AnimeLive's handler contains
       // no download key, so there is nothing to skip there.
       const handlePlayerKeydown = (e: KeyboardEvent) => {
         const liveArt = artInstanceRef.current;
         if (!liveArt) return;
         const target = e.target as HTMLElement | null;
         const tag = target?.tagName;
-        // Aniraku guard: typing targets, buttons and
+        // AnimeLive guard: typing targets, buttons and
         // links keep native behavior — comments box, search, and any focused
         // control (also keeps DropSearch's ArrowUp/Down/Enter result
         // navigation intact, which only runs while its input/links hold
@@ -4995,29 +5002,20 @@ export function Player({
         if (!video) return;
 
         if (key === 'Space' || key === 'KeyK') {
-          // K is not an Aniraku key — it exists so the popup's advertised
+          // K is not an AnimeLive key — it exists so the popup's advertised
           // "K / Space" row stays truthful.
           e.preventDefault();
           liveArt.toggle();
           return;
         }
         if (key === 'ArrowLeft' || key === 'KeyJ' || key === 'Home') {
-          // Home/End seek by the same step, clamps and toast as the
-          // ArrowLeft/KeyJ branch below (Home ≡ −SEEK_SECONDS,
-          // End ≡ +SEEK_SECONDS).
           e.preventDefault();
-          const nextTime = seekVideoBy(liveArt, -SEEK_SECONDS);
-          if (nextTime !== null) {
-            showToast(`−${SEEK_SECONDS}s · ${formatTime(nextTime)}`);
-          }
+          seekVideoBy(liveArt, -SEEK_SECONDS);
           return;
         }
         if (key === 'ArrowRight' || key === 'KeyL' || key === 'End') {
           e.preventDefault();
-          const nextTime = seekVideoBy(liveArt, SEEK_SECONDS);
-          if (nextTime !== null) {
-            showToast(`+${SEEK_SECONDS}s · ${formatTime(nextTime)}`);
-          }
+          seekVideoBy(liveArt, SEEK_SECONDS);
           return;
         }
         if (key === 'ArrowUp') {
@@ -5037,7 +5035,7 @@ export function Player({
         if (key === 'KeyF') {
           e.preventDefault();
           e.stopImmediatePropagation();
-          // Aniraku's `fsRequest` fallback is unneeded: this listener only
+          // AnimeLive's `fsRequest` fallback is unneeded: this listener only
           // exists while an ArtPlayer instance is mounted.
           liveArt.fullscreen = !liveArt.fullscreen;
           return;
@@ -5075,7 +5073,7 @@ export function Player({
             typeof flags._anirakuSwitchSubtitle === 'function'
           ) {
             // Our switch keeps the subtitle SOURCE mounted when captions are
-            // Off (switchSubtitleTrack), so Aniraku's `art.subtitle.url`
+            // Off (switchSubtitleTrack), so AnimeLive's `art.subtitle.url`
             // fallback would report a stale track — when the enabled flag is
             // off, start the cycle from Off instead (C is a true toggle for
             // single-track episodes, a track cycle + Off otherwise).
@@ -5102,14 +5100,14 @@ export function Player({
           return;
         }
         if (key === 'KeyN') {
-          // Aniraku is silent at the end of the list
+          // AnimeLive is silent at the end of the list
           // no such toast exists anywhere in its source.
           e.preventDefault();
           if (hasNext) onNextEpisodeRef.current();
           return;
         }
         if (key === 'KeyB') {
-          // Aniraku is silent at the start too; its
+          // AnimeLive is silent at the start too; its
           // "This is the first episode" string belongs to the prev BUTTON
           // which our own button keeps — body-by-body the
           // key handler carries no toast.
@@ -5166,7 +5164,7 @@ export function Player({
           }
           // KeyS walks past entries equal to the active one first — a no-op
           // over our unique `${lang}:${name}` keys, kept so pools
-          // with colliding names behave exactly like Aniraku's.
+          // with colliding names behave exactly like AnimeLive's.
           let nextIdx = (currentIdx + 1) % allSources.length;
           let attempts = 0;
           while (

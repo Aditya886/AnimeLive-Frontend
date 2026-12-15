@@ -73,7 +73,7 @@ function DonateBlock() {
         </p>
         <p>
           Want a title added?{' '}
-          <a href='mailto:contact@animlive.cc'>Send a request</a>.
+          <a href='mailto:contact@animelive.cc'>Send a request</a>.
         </p>
       </div>
     </div>

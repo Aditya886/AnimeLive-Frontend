@@ -1,5 +1,5 @@
 // Web episode alerts — OS notifications for new-episode rows while an
-// Aniraku tab is open (hidden or visible), using the browser Notification
+// AnimeLive tab is open (hidden or visible), using the browser Notification
 // API. True background push stays an Expo-app feature: the push pipeline is
 // Expo-token based, which browsers cannot receive, so the website instead
 // leans on its shared notifications poll (30s visible / 2 min hidden).
@@ -73,7 +73,7 @@ export function showEpisodeAlert(item: EpisodeAlertInput): void {
   }
 
   alertedIds.add(item.id);
-  const title = 'New episode on Aniraku';
+  const title = 'New episode on AnimeLive';
   const body = String(item.message ?? '').trim() || 'A new episode just dropped.';
   const episode = episodeNumberFromMessage(item.message);
   const watchPath =

@@ -21,7 +21,7 @@ const BANNER = [
 
 const CLICKBAIT = [
   '🕵️ Endpoint hunters, we need to talk.',
-  '🚨 LEAKED: Aniraku internal API docs (2026) (REAL) (NOT CLICKBAIT)',
+  '🚨 LEAKED: AnimeLive internal API docs (2026) (REAL) (NOT CLICKBAIT)',
   '💎 Developers HATE this trick: opening the Network tab.',
   '🔥 You are the 1,000,000th visitor — your prize is below 👇',
 ];
@@ -30,7 +30,7 @@ const TAUNTS = [
   'Fun fact: the endpoints are assembled at runtime, salted, and the bundle is full of decoys.',
   'Fun fact #2: the decoys are not real. They were never real. They just wanted to feel included.',
   'Fun fact #3: everything here streams from third-party CDNs anyway — "sources" are a team sport.',
-  'Fun fact #4: Aniraku is open source (AGPL-3.0) — github.com/Aniraku/Aniraku. You could have just… read it. Like a lawyer.',
+  'Fun fact #4: AnimeLive is open source (AGPL-3.0) — github.com/AnimeLive/AnimeLive. You could have just… read it. Like a lawyer.',
 ];
 
 // Decoy "leaked key" — base64 of the sacred lyrics. Paste-decoders get
@@ -46,12 +46,12 @@ const DECOY_ENDPOINTS = [
     status: 'typo in production. ship it anyway',
   },
   {
-    endpoint: 'https://data.aniraku.tech/internal/secret',
+    endpoint: 'https://data.animelive.cc/internal/secret',
     auth: 'Bearer never-gonna',
     status: '404 (emotionally)',
   },
   {
-    endpoint: 'https://cdn.aniraku.tech/v1/sources/DEFINITELY_REAL.mp4',
+    endpoint: 'https://cdn.animelive.cc/v1/sources/DEFINITELY_REAL.mp4',
     auth: 'none (it is a rickroll)',
     status: 'dQw4w9WgXcQ',
   },
@@ -72,7 +72,7 @@ export function initDevtoolsTaunt(): void {
   const muted = 'color:#9aa0a6;font-style:italic;';
   const clickbait = 'color:#ff5c8a;font-weight:bold;font-size:15px;';
 
-  console.group('%c🕵️ Aniraku — welcome, endpoint hunter', accent);
+  console.group('%c🕵️ AnimeLive — welcome, endpoint hunter', accent);
   BANNER.forEach((line) => console.log(`%c${line}`, 'color:#ff5c3d;'));
 
   // Clickbait phase
@@ -146,7 +146,7 @@ export function initDevtoolsTaunt(): void {
       const bait = [
         'https://never-gonna.give/you/up.json',
         'https://api.anirqku.tech/v99/leaked-sources?token=please',
-        'https://internal.aniraku.tech/definitely/the/real/api',
+        'https://internal.animelive.cc/definitely/the/real/api',
       ];
       bait.forEach((url, i) =>
         setTimeout(() => fetch(url).catch(() => {}), i * 400),

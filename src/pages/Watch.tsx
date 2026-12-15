@@ -933,7 +933,7 @@ const WatchInner: React.FC = () => {
       ) || 'default',
   );
   const [embeddedVideoUrl, setEmbeddedVideoUrl] = useState('');
-  // Aniraku servers for BOTH langs — SUB and DUB pools, rows keyed by the
+  // AnimeLive servers for BOTH langs — SUB and DUB pools, rows keyed by the
   // backend's own server names (Niko/Momo/Yuta/...), embed rows tagged
   // `embed` in the picker. '' = none yet.
   // selectedServer is keyed `${lang}:${name}` — backend names repeat across
@@ -1011,7 +1011,7 @@ const WatchInner: React.FC = () => {
       : null;
   const nextEpisodenumber = animeInfo?.nextAiringEpisode?.episode;
   const countdown = useCountdown(nextEpisodeAiringTime);
-  // Unreleased fallback routing (old Aniraku voice): explicit status only.
+  // Unreleased fallback routing (old AnimeLive voice): explicit status only.
   // Title-level (movie vs series) wins; otherwise an explicit future `?ep=N`
   // request at/after the next airing number gets the episode line. A
   // merely-missing list keeps the generic empty copy below.
@@ -1079,7 +1079,7 @@ const WatchInner: React.FC = () => {
     () => (Array.isArray(animeInfo?.genres) ? animeInfo.genres.join(',') : ''),
     [animeInfo?.genres],
   );
-  // Aniraku returns direct HLS servers + 1-2 embed servers (FlixCloud
+  // AnimeLive returns direct HLS servers + 1-2 embed servers (FlixCloud
   // Yuta/Syota/Mike, type:"embed"). Embed is kept as fallback, never dropped.
   // The full server list also feeds the provider picker (multiple providers).
   // No Auto mode: the first direct server of the current lang is pre-selected.
@@ -1157,7 +1157,7 @@ const WatchInner: React.FC = () => {
           language,
           genreKey || undefined,
         ).catch((e) => {
-          console.error('Error fetching Aniraku servers:', e);
+          console.error('Error fetching AnimeLive servers:', e);
           return [];
         });
 
@@ -1181,7 +1181,7 @@ const WatchInner: React.FC = () => {
               other,
               genreKey || undefined,
             ).catch((e) => {
-              console.error('Error fetching Aniraku servers:', e);
+              console.error('Error fetching AnimeLive servers:', e);
               return [];
             });
 
@@ -1208,7 +1208,7 @@ const WatchInner: React.FC = () => {
           }
         }
       } catch (error) {
-        console.error('Error fetching Aniraku servers:', error);
+        console.error('Error fetching AnimeLive servers:', error);
       }
       // Both languages settled → stamp the episode key; the gate may now
       // open (the auto-select effect below resolves the selection first).
@@ -1281,7 +1281,7 @@ const WatchInner: React.FC = () => {
   }, [selectedServer, serversSub, serversDub, language]);
 
   const firstEmbedUrl = (() => {
-    // Playable embeds only (Aniraku parity): dead/expired-token/Kiwi-framed
+    // Playable embeds only (AnimeLive parity): dead/expired-token/Kiwi-framed
     // sources were never selectable in the old app — picking one here left a
     // blank iframe and looked like the embed server had been "removed".
     const pick = (s: any) =>
@@ -1753,7 +1753,7 @@ const WatchInner: React.FC = () => {
             .filter((ep: any) => String(ep.id).includes('-episode-'))
             .map((ep: any) => ({
               ...ep,
-              // Aniraku ids are already `${animeId}-episode-${number}`;
+              // AnimeLive ids are already `${animeId}-episode-${number}`;
               // keep the string id for watched-history compat.
               number: Number(ep.number),
               id: String(ep.id),
@@ -1982,10 +1982,10 @@ const WatchInner: React.FC = () => {
     : seoPathname;
   useSeo({
     title: animeInfo
-      ? `Watch ${watchSeoTitle} Episode ${watchEpNum} Online Free — Aniraku`
-      : 'Anime — Aniraku',
+      ? `Watch ${watchSeoTitle} Episode ${watchEpNum} Online Free — AnimeLive`
+      : 'Anime — AnimeLive',
     description: animeInfo
-      ? `Watch ${watchSeoTitle} Episode ${watchEpNum} online for free on Aniraku. Stream in HD with subtitles and dub support.`
+      ? `Watch ${watchSeoTitle} Episode ${watchEpNum} online for free on AnimeLive. Stream in HD with subtitles and dub support.`
       : undefined,
     canonicalPath: watchCanonicalPath,
     image: watchImage,
@@ -1996,7 +1996,7 @@ const WatchInner: React.FC = () => {
             '@context': 'https://schema.org',
             '@type': 'VideoObject',
             name: `${watchSeoTitle} — Episode ${watchEpNum}`,
-            description: `Watch ${watchSeoTitle} Episode ${watchEpNum} online on Aniraku. Free anime streaming with subtitles and dub support.`,
+            description: `Watch ${watchSeoTitle} Episode ${watchEpNum} online on AnimeLive. Free anime streaming with subtitles and dub support.`,
             thumbnailUrl: watchImage,
             embedUrl: `${SITE_URL}${watchEpisodePath}`,
             ...(animeInfo.duration
@@ -2008,7 +2008,7 @@ const WatchInner: React.FC = () => {
             },
             provider: {
               '@type': 'Organization',
-              name: 'Aniraku',
+              name: 'AnimeLive',
               url: SITE_URL,
             },
             isPartOf: {
@@ -2310,7 +2310,7 @@ const WatchInner: React.FC = () => {
     ) : null;
 
   // `.watch-rating` row — placed directly
-  // under the current-episode meta bar (mediaSourceEl), matching Aniraku's
+  // under the current-episode meta bar (mediaSourceEl), matching AnimeLive's
   // meta → rating order inside `watch-info`. Renders once the title is
   // known; `loading` is NOT part of the condition (it re-toggles on every
   // episode/language refetch and would flicker the row).

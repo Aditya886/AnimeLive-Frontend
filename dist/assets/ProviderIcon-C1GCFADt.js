@@ -1,1 +1,0 @@
-import{n as e,t}from"./si-B7etw_ik.js";import{t as n}from"./vendor-D0RUMPTR.js";var r=n(),i={mal:e,anilist:t},a={mal:`#2e51a2`,anilist:`#02a9ff`},o=({provider:e,size:t=18,color:n,style:o})=>{let s=i[e];return s?(0,r.jsx)(s,{size:t,color:n||a[e],style:{flexShrink:0,...o},"aria-hidden":`true`}):null};export{o as t};

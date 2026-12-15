@@ -3,7 +3,7 @@ import styled from 'styled-components';
 
 /* Browse header band — the full-bleed page header: deep gradient field with
    an ember glow, huge title, optional sub. The Cinejoy browse-page pattern
-   rebuilt in Aniraku's language (no photo, no glass). */
+   rebuilt in AnimeLive's language (no photo, no glass). */
 const Band = styled.div`
   position: relative;
   width: 100vw;

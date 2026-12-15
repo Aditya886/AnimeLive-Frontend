@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Embed source eligibility — ported verbatim from Aniraku Watch.jsx:766-857.
+// Embed source eligibility — ported verbatim from AnimeLive Watch.jsx:766-857.
 // The backend's `verification` field is an ADVISORY snapshot; only a
 // definitive `dead` verdict or an expired signed token removes an embed row.
 // (The old app shipped all of this; it had been dropped here, which let

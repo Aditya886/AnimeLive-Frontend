@@ -305,7 +305,7 @@ const DownloadDialog: React.FC<DownloadDialogProps> = ({
           <InfoText>
             Saves{' '}
             <strong>
-              {`aniraku-${titleSlug || 'anime'}-episode-${ep}${
+              {`animelive-${titleSlug || 'anime'}-episode-${ep}${
                 lang === 'dub' ? '-dub' : ''
               }.mkv`}
             </strong>{' '}

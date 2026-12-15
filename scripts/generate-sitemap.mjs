@@ -1,6 +1,6 @@
-// scripts/generate-sitemap.mjs — SEO sitemap generator for https://www.aniraku.tech
+// scripts/generate-sitemap.mjs — SEO sitemap generator for https://animelive.cc
 //
-// Ported from the Aniraku reference implementation (~/Aniraku/scripts/generate-sitemap.js)
+// Ported from the AnimeLive reference implementation (~/AnimeLive/scripts/generate-sitemap.js)
 // and adapted to THIS app's route space. Zero dependencies (node >= 18 for global fetch).
 // Never writes under src/.
 //
@@ -57,12 +57,12 @@ import path from 'node:path'
 // Config
 // ---------------------------------------------------------------------------
 // MAIN: the official AniList API (preview keeps the mirror endpoint).
-const ANILIST_ENDPOINT = 'https://graphql.aniraku.tech'
-const SITE = 'https://www.aniraku.tech'
+const ANILIST_ENDPOINT = 'https://graphql.anilist.co'
+const SITE = 'https://animelive.cc'
 const OUT_DIR = path.resolve('public')
 const CHECKPOINT_FILE = path.resolve('.sitemap-checkpoint.json')
 const USER_AGENT =
-  'AnirakuSitemapGen/1.0 (+https://www.aniraku.tech; contact via repo issues)'
+  'AnimeLiveSitemapGen/1.0 (+https://animelive.cc; contact via repo issues)'
 
 const PER_PAGE = 50                       // reference: PER_PAGE = 50 (AniList max)
 const CHUNK_SIZE = 1000                   // reference: CHUNK_SIZE = 1000 (also << 50k limit)
@@ -75,7 +75,7 @@ const BACKOFF_CAP_MS = 5 * 60 * 1000      // ... capped at 5 minutes
 const MAX_ATTEMPTS_PER_PAGE = 8           // per-page attempt ceiling, then fail loudly
 
 // Curated static routes — ONLY routes that exist in this app's App.tsx.
-// changefreq/priority classes mirror the Aniraku reference STATIC_URLS:
+// changefreq/priority classes mirror the AnimeLive reference STATIC_URLS:
 //   home      -> daily / 1.0   (reference: '/')
 //   browse    -> daily / 0.8   (reference: '/catalog' mapped to our /trending;
 //                               /search gets the same class at 0.7 as a secondary surface)

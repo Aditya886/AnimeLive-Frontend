@@ -70,7 +70,7 @@ const SYNC_CONNECTED_KEY = 'aniraku-sync-connected';
 const SyncCallback: React.FC = () => {
   // User-specific / transient route — keep crawlers out so the index
   // stays free of per-account duplicates.
-  useSeo({ title: 'Connecting… — Aniraku', noindex: true });
+  useSeo({ title: 'Connecting… — AnimeLive', noindex: true });
   const [params] = useSearchParams();
   const code = params.get('code');
   const state = params.get('state');
@@ -78,9 +78,9 @@ const SyncCallback: React.FC = () => {
   const [connectedProvider, setConnectedProvider] = useState('');
   const [error, setError] = useState('');
 
-  // Aniraku title map for '/sync/callback'.
+  // AnimeLive title map for '/sync/callback'.
   useEffect(() => {
-    document.title = 'Library Sync — Aniraku';
+    document.title = 'Library Sync — AnimeLive';
   }, []);
 
   useEffect(() => {
@@ -159,7 +159,7 @@ const SyncCallback: React.FC = () => {
                 : 'your library'}
             </State>
             <Detail>
-              From now on, finishing episodes on Aniraku updates your{' '}
+              From now on, finishing episodes on AnimeLive updates your{' '}
               {connectedProvider
                 ? PROVIDER_LABELS[connectedProvider] || connectedProvider
                 : 'external'}{' '}

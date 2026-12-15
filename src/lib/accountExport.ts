@@ -1,4 +1,4 @@
-// "Download my data" — one JSON file with everything Aniraku holds for the
+// "Download my data" — one JSON file with everything AnimeLive holds for the
 // signed-in account, mirroring the Android app's exportAccountData() contract
 // (lib/account.ts): identity, bookmarks, watch history, and device
 // preferences. Session tokens are deliberately excluded — an export must
@@ -16,7 +16,7 @@ import {
 import { readLocalHistoryRows, type HistoryRow } from './watchHistory';
 
 export interface AccountExportPayload {
-  app: 'Aniraku';
+  app: 'AnimeLive';
   exportedAt: string;
   account: {
     id: string;
@@ -86,7 +86,7 @@ export async function buildAccountExport(): Promise<AccountExportPayload> {
   }
 
   return {
-    app: 'Aniraku',
+    app: 'AnimeLive',
     exportedAt: new Date().toISOString(),
     account: user
       ? {

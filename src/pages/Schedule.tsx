@@ -25,7 +25,7 @@ import { useSeo, breadcrumbLd } from '../utils/seo';
    • Calendar (default): a month grid — every day cell stacks the
      day's episode thumbnails with a +N overflow counter, today
      wears the white chip, and selecting a day opens its time-slot
-     list below (Cinejoy-style calendar, Aniraku's own render).
+     list below (Cinejoy-style calendar, AnimeLive's own render).
    • List: the classic day-strip + time-slot board (preserved).
    ============================================================ */
 
@@ -950,9 +950,9 @@ const Schedule = () => {
   const { nsfwEnabled } = useNsfw();
 
   useSeo({
-    title: 'Anime Schedule — Airing Calendar | Aniraku',
+    title: 'Anime Schedule — Airing Calendar | AnimeLive',
     description:
-      'Check the latest anime airing schedule on Aniraku. Find out what anime episodes are airing today and this season.',
+      'Check the latest anime airing schedule on AnimeLive. Find out what anime episodes are airing today and this season.',
     canonicalPath: '/schedule',
     jsonLd: breadcrumbLd('Schedule', '/schedule'),
   });

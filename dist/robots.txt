@@ -1,5 +1,5 @@
 # =============================================================
-# robots.txt for Aniraku — https://www.aniraku.tech
+# robots.txt for AnimeLive — https://animelive.cc
 # Last updated: 2026-12-09
 # =============================================================
 
@@ -38,7 +38,7 @@ Disallow: /api/
 
 # =============================================================
 # AI / LLM search and answer engines — explicitly allowed so
-# Aniraku pages can be cited by AI search (GEO). These are
+# AnimeLive pages can be cited by AI search (GEO). These are
 # user/search agents, not bulk training crawlers.
 # =============================================================
 
@@ -65,9 +65,9 @@ Allow: /
 # collection crawlers). User-initiated AI SEARCH agents
 # (OAI-SearchBot, ChatGPT-User, Perplexity-User, Claude-User,
 # Claude-SearchBot) are explicitly allowed above so AI-search
-# citations still link back to Aniraku. Search-INDEX crawlers
+# citations still link back to AnimeLive. Search-INDEX crawlers
 # (PerplexityBot, YouBot, Diffbot) are also intentionally
-# allowed — they are what puts Aniraku pages into AI-search
+# allowed — they are what puts AnimeLive pages into AI-search
 # results; blocking them removes citations without blocking any
 # training use. Flip these to
 # full blocks if you also want to exclude AI search.
@@ -139,4 +139,4 @@ Disallow: /
 # =============================================================
 # Sitemaps
 # =============================================================
-Sitemap: https://www.aniraku.tech/sitemap.xml
+Sitemap: https://animelive.cc/sitemap.xml

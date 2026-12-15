@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { LuFlame, LuStar } from 'react-icons/lu';
 import {
   fetchTrendingAnime,
   fetchPopularAnime,
@@ -117,6 +118,27 @@ const Home = () => {
   const [top20, setTop20] = useState<Anime[]>([]);
   const [top20Loading, setTop20Loading] = useState(true);
 
+  const [weeklyOngoing, setWeeklyOngoing] = useState<Anime[]>([]);
+  const [weeklyOngoingLoading, setWeeklyOngoingLoading] = useState(true);
+
+  const [topRated20, setTopRated20] = useState<Anime[]>([]);
+  const [topRated20Loading, setTopRated20Loading] = useState(true);
+
+  const [completedSeries, setCompletedSeries] = useState<Anime[]>([]);
+  const [completedLoading, setCompletedLoading] = useState(true);
+
+  const [upcomingListRaw, setUpcomingListRaw] = useState<Anime[]>([]);
+  const [upcomingLoading, setUpcomingLoading] = useState(true);
+
+  const [actionAnime, setActionAnime] = useState<Anime[]>([]);
+  const [actionLoading, setActionLoading] = useState(true);
+
+  const [fantasyAnime, setFantasyAnime] = useState<Anime[]>([]);
+  const [fantasyLoading, setFantasyLoading] = useState(true);
+
+  const [romanceAnime, setRomanceAnime] = useState<Anime[]>([]);
+  const [romanceLoading, setRomanceLoading] = useState(true);
+
   // Dynamic Hero + Trending + Latest Episodes + Popular (single coordinated fetch)
   useEffect(() => {
     let cancelled = false;
@@ -167,40 +189,90 @@ const Home = () => {
     };
   }, [nsfwEnabled]);
 
-  // Top 20 Best Anime (Right 30% Column)
+  // Top 20 Best Anime, Weekly Ongoing 20 & Top Rated 20 (Right 30% Column)
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        const data = await fetchTopAnime(1, 20);
-        if (!cancelled) setTop20(data.results);
-      } catch {
-        // handled silently
-      } finally {
-        if (!cancelled) setTop20Loading(false);
+      const [topRes, ongoingRes, ratedRes] = await Promise.allSettled([
+        fetchTopAnime(1, 20),
+        fetchAdvancedSearch('', 1, 20, {
+          status: 'RELEASING',
+          sort: ['TRENDING_DESC'],
+        }),
+        fetchAdvancedSearch('', 1, 20, {
+          sort: ['SCORE_DESC'],
+        }),
+      ]);
+      if (cancelled) return;
+      if (topRes.status === 'fulfilled') setTop20(topRes.value.results);
+      setTop20Loading(false);
+      if (ongoingRes.status === 'fulfilled') {
+        setWeeklyOngoing(ongoingRes.value.results);
       }
+      setWeeklyOngoingLoading(false);
+      if (ratedRes.status === 'fulfilled') {
+        setTopRated20(ratedRes.value.results);
+      }
+      setTopRated20Loading(false);
     })();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Anime Movies (deferred)
+  // Anime Movies & extra left-column rails (deferred to balance with right 20-item panels)
   useEffect(() => {
     let cancelled = false;
     const cancelDeferred = deferNonCritical(() => {
       (async () => {
-        try {
-          const data = await fetchAdvancedSearch('', 1, 12, {
-            format: 'MOVIE',
-            sort: ['SCORE_DESC'],
-          });
-          if (!cancelled) setMovies(data.results);
-        } catch {
-          // handled silently
-        } finally {
-          if (!cancelled) setMoviesLoading(false);
+        const [moviesRes, completedRes, upcomingRes, actionRes, fantasyRes, romanceRes] =
+          await Promise.allSettled([
+            fetchAdvancedSearch('', 1, 12, {
+              format: 'MOVIE',
+              sort: ['SCORE_DESC'],
+            }),
+            fetchAdvancedSearch('', 1, 12, {
+              status: 'FINISHED',
+              format: 'TV',
+              sort: ['POPULARITY_DESC'],
+            }),
+            fetchUpcomingSeasons(1, 12),
+            fetchAdvancedSearch('', 1, 12, {
+              genres: ['Action'],
+              sort: ['POPULARITY_DESC'],
+            }),
+            fetchAdvancedSearch('', 1, 12, {
+              genres: ['Fantasy'],
+              sort: ['POPULARITY_DESC'],
+            }),
+            fetchAdvancedSearch('', 1, 12, {
+              genres: ['Romance'],
+              sort: ['POPULARITY_DESC'],
+            }),
+          ]);
+        if (cancelled) return;
+        if (moviesRes.status === 'fulfilled') setMovies(moviesRes.value.results);
+        setMoviesLoading(false);
+        if (completedRes.status === 'fulfilled') {
+          setCompletedSeries(completedRes.value.results);
         }
+        setCompletedLoading(false);
+        if (upcomingRes.status === 'fulfilled') {
+          setUpcomingListRaw(upcomingRes.value.results);
+        }
+        setUpcomingLoading(false);
+        if (actionRes.status === 'fulfilled') {
+          setActionAnime(actionRes.value.results);
+        }
+        setActionLoading(false);
+        if (fantasyRes.status === 'fulfilled') {
+          setFantasyAnime(fantasyRes.value.results);
+        }
+        setFantasyLoading(false);
+        if (romanceRes.status === 'fulfilled') {
+          setRomanceAnime(romanceRes.value.results);
+        }
+        setRomanceLoading(false);
       })();
     });
     return () => {
@@ -254,12 +326,12 @@ const Home = () => {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
       name: 'AnimeLive — Your Anime. Your World.',
-      url: 'https://animlive.cc/',
+      url: 'https://animelive.cc/',
       inLanguage: 'en-US',
       isPartOf: {
         '@type': 'WebSite',
         name: 'AnimeLive',
-        url: 'https://animlive.cc',
+        url: 'https://animelive.cc',
       },
     },
   });
@@ -287,6 +359,34 @@ const Home = () => {
   const top20List = useMemo(
     () => filterAdult(top20, nsfwEnabled),
     [top20, nsfwEnabled],
+  );
+  const weeklyOngoingList = useMemo(
+    () => filterAdult(weeklyOngoing, nsfwEnabled),
+    [weeklyOngoing, nsfwEnabled],
+  );
+  const topRated20List = useMemo(
+    () => filterAdult(topRated20, nsfwEnabled),
+    [topRated20, nsfwEnabled],
+  );
+  const completedList = useMemo(
+    () => filterAdult(completedSeries, nsfwEnabled),
+    [completedSeries, nsfwEnabled],
+  );
+  const upcomingList = useMemo(
+    () => filterAdult(upcomingListRaw, nsfwEnabled),
+    [upcomingListRaw, nsfwEnabled],
+  );
+  const actionList = useMemo(
+    () => filterAdult(actionAnime, nsfwEnabled),
+    [actionAnime, nsfwEnabled],
+  );
+  const fantasyList = useMemo(
+    () => filterAdult(fantasyAnime, nsfwEnabled),
+    [fantasyAnime, nsfwEnabled],
+  );
+  const romanceList = useMemo(
+    () => filterAdult(romanceAnime, nsfwEnabled),
+    [romanceAnime, nsfwEnabled],
   );
 
   return (
@@ -357,10 +457,78 @@ const Home = () => {
             loading={top20Loading}
             viewAllTo='/search?sort=SCORE_DESC'
           />
+
+          <AnimeRailSection
+            eyebrow='On Air Now'
+            title='Top Airing'
+            items={weeklyOngoingList.slice(0, 12)}
+            loading={weeklyOngoingLoading}
+            viewAllTo='/search?status=RELEASING&sort=TRENDING_DESC'
+          />
+
+          <AnimeRailSection
+            eyebrow='Binge Worthy'
+            title='Completed Series'
+            items={completedList}
+            loading={completedLoading}
+            viewAllTo='/search?status=FINISHED&format=TV&sort=POPULARITY_DESC'
+          />
+
+          <AnimeRailSection
+            eyebrow='High Octane'
+            title='Action Anime'
+            items={actionList}
+            loading={actionLoading}
+            viewAllTo='/search?genre=Action'
+          />
+
+          <AnimeRailSection
+            eyebrow='Other Worlds'
+            title='Fantasy Anime'
+            items={fantasyList}
+            loading={fantasyLoading}
+            viewAllTo='/search?genre=Fantasy'
+          />
+
+          <AnimeRailSection
+            eyebrow='Heartfelt Stories'
+            title='Romance Anime'
+            items={romanceList}
+            loading={romanceLoading}
+            viewAllTo='/search?genre=Romance'
+          />
+
+          <AnimeRailSection
+            eyebrow='Coming Soon'
+            title='Upcoming Anime'
+            items={upcomingList}
+            loading={upcomingLoading}
+            viewAllTo='/search?status=NOT_YET_RELEASED&sort=POPULARITY_DESC'
+          />
         </div>
 
         <div className='homeSideColumn'>
           <Top20Panel items={top20List} loading={top20Loading} />
+          <Top20Panel
+            title='Weekly Ongoing 20'
+            headingId='weekly-ongoing-20-heading'
+            viewAllTo='/search?status=RELEASING&sort=TRENDING_DESC'
+            icon={
+              <LuFlame size={18} style={{ color: '#ff5c3d' }} aria-hidden='true' />
+            }
+            items={weeklyOngoingList}
+            loading={weeklyOngoingLoading}
+          />
+          <Top20Panel
+            title='Top Rated 20 Anime'
+            headingId='top-rated-20-heading'
+            viewAllTo='/search?sort=SCORE_DESC'
+            icon={
+              <LuStar size={18} style={{ color: '#FBBF24' }} aria-hidden='true' />
+            }
+            items={topRated20List}
+            loading={topRated20Loading}
+          />
         </div>
       </div>
     </div>

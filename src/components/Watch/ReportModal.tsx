@@ -114,7 +114,7 @@ type ReportModalProps = {
 
 // Maintainer inbox — every report opens the visitor's mail client with a
 // pre-filled template addressed here (no backend hop, no API keys).
-const REPORT_EMAIL = `contact@animlive.cc`;
+const REPORT_EMAIL = `contact@animelive.cc`;
 
 function openReportEmail(payload: ReportPayload): void {
   const requested = [
@@ -138,7 +138,7 @@ function openReportEmail(payload: ReportPayload): void {
     ``,
     `--- Add any extra notes above, then press Send. ---`,
   ].filter((l): l is string => l !== null);
-  const subject = `[Aniraku Report] ${payload.type ?? `issue`}${
+  const subject = `[AnimeLive Report] ${payload.type ?? `issue`}${
     payload.episode !== undefined ? ` · ep ${payload.episode}` : ``
   }`;
   window.location.href = `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(

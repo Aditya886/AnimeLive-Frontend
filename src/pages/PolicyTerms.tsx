@@ -45,7 +45,7 @@ const sections = [
     content: (
       <Paragraph>
         <strong>Data Collection</strong>: We collect minimal user data necessary
-        for the functioning of Aniraku, such as account information and user
+        for the functioning of AnimeLive, such as account information and user
         preferences.
         <br></br>
         <br></br>
@@ -54,7 +54,7 @@ const sections = [
         third parties except as required by law.
         <br></br>
         <br></br>
-        <strong>Cookies and Tracking</strong>: Aniraku uses cookies and similar
+        <strong>Cookies and Tracking</strong>: AnimeLive uses cookies and similar
         tracking technologies to enhance the user experience like caching video
         timestamps and tracking watched content.
         <br></br>
@@ -76,8 +76,8 @@ const sections = [
         <br></br>
         <strong>Contact Us</strong>: If you have any questions about these
         terms, please contact us at{' '}
-        <StyledLink href='mailto:contact@animlive.cc'>
-          contact@animlive.cc.
+        <StyledLink href='mailto:contact@animelive.cc'>
+          contact@animelive.cc.
         </StyledLink>
       </Paragraph>
     ),
@@ -86,12 +86,12 @@ const sections = [
     title: 'Terms of Service',
     content: (
       <Paragraph>
-        <strong>Acceptance of Terms</strong>: By using Aniraku, you agree to
+        <strong>Acceptance of Terms</strong>: By using AnimeLive, you agree to
         these Terms of Service and acknowledge that they affect your legal
         rights and obligations.
         <br></br>
         <br></br>
-        <strong>Content</strong>: Aniraku does not host video content but embeds
+        <strong>Content</strong>: AnimeLive does not host video content but embeds
         videos from various third-party sources. We are not responsible for the
         content, quality, or the policies of these external sites.
         <br></br>
@@ -107,7 +107,7 @@ const sections = [
         <br></br>
         <br></br>
         <strong>Intellectual Property</strong>: The intellectual property rights
-        of the embedded videos remain with their respective owners. Aniraku
+        of the embedded videos remain with their respective owners. AnimeLive
         respects these rights and does not claim ownership of this content.
         <br></br>
         <br></br>
@@ -127,9 +127,9 @@ const sections = [
 function PolicyTerms() {
   // NOTE: the live site has removed the /pptos route (unknown paths render
   // NotFoundRoute). Title follows the live site's page-title convention
-  // (e.g. "Search · Aniraku", "Trending · Aniraku").
+  // (e.g. "Search · AnimeLive", "Trending · AnimeLive").
   useEffect(() => {
-    document.title = 'Policy & Terms · Aniraku';
+    document.title = 'Policy & Terms · AnimeLive';
   }, []);
   return (
     <SplashContainer>

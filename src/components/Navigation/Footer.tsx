@@ -37,7 +37,7 @@ const Footer = () => {
       </nav>
 
       <div className='footerMeta'>
-        <span>© 2026 Aniraku Contributors · AGPL-3.0 · v2.1.0</span>
+        <span>© 2026 AnimeLive Contributors · AGPL-3.0 · v2.1.0</span>
         <details className='footerTheme'>
           <summary>Theme</summary>
           <div className='footerThemeOptions'>

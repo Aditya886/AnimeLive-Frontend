@@ -11,7 +11,7 @@ import { useLocation } from 'react-router-dom';
 // collapsed mono <details>. The card uses theme tokens.
 
 // Maintainer inbox — keep in sync with ReportModal.tsx REPORT_EMAIL.
-const CRASH_REPORT_EMAIL = `contact@animlive.cc`;
+const CRASH_REPORT_EMAIL = `contact@animelive.cc`;
 
 const Backdrop = styled.div`
   display: flex;
@@ -197,7 +197,7 @@ function openCrashEmail(
   componentStack: string | null,
 ): void {
   const message = error?.message || 'An unexpected error occurred.';
-  const subject = `[Aniraku Crash] ${firstLine(message).slice(0, 120)}`;
+  const subject = `[AnimeLive Crash] ${firstLine(message).slice(0, 120)}`;
   const lines = [
     `Error: ${message}`,
     ``,
@@ -268,7 +268,7 @@ export class ErrorBoundary extends React.Component<
           <Message>{firstLine(message)}</Message>
           <Note>
             No account or playback data was changed. Reload to retry, or
-            report this diagnostic to the Aniraku project.
+            report this diagnostic to the AnimeLive project.
           </Note>
           <Details>
             <summary>Error details</summary>

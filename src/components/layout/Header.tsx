@@ -4,8 +4,8 @@ import { LuBell, LuMenu, LuSearch } from 'react-icons/lu';
 import { BRAND_LOGO } from '../../lib/brand';
 import { useAuth } from '../../client/useAuth';
 import { useAuth as useSupabaseAuth } from '../../hooks/useAuth';
-import { avatarUrl, defaultAvatar } from '../../lib/avatars';
 import { setUnreadFavicon } from '../../lib/faviconBadge';
+import { getAvatarInitials, resolveAuthUiState } from '../../lib/authUiState';
 import Notifications, { useNotifications } from '../Notifications';
 import DropSearch from '../Navigation/DropSearch';
 import { fetchAdvancedSearch, type Anime } from '../../index';
@@ -115,14 +115,10 @@ export const Header = ({ onOpenMobileDrawer }: HeaderProps) => {
     supabaseProfile?.username ||
     userData?.name ||
     'Profile';
-  const avatar =
-    (supabaseUser &&
-      (supabaseAuth?.uploadedAvatarUrl ||
-        avatarUrl(supabaseProfile?.avatar_url) ||
-        defaultAvatar(supabaseUser.id).url)) ||
-    userData?.avatar?.large ||
-    null;
+  const initials = getAvatarInitials(displayName);
   const signedIn = Boolean(supabaseUser || isLoggedIn);
+  const authLoading = Boolean(supabaseAuth?.loading);
+  const authUiState = resolveAuthUiState({ signedIn, loading: authLoading });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,7 +187,7 @@ export const Header = ({ onOpenMobileDrawer }: HeaderProps) => {
           />
         </div>
 
-        {signedIn ? (
+        {authUiState === 'authenticated' ? (
           <>
             <div style={{ position: 'relative' }} ref={notifWrapRef}>
               <button
@@ -218,17 +214,13 @@ export const Header = ({ onOpenMobileDrawer }: HeaderProps) => {
             </div>
 
             <Link to='/profile' className='headerProfileBtn' title={displayName}>
-              <img
-                src={avatar || BRAND_LOGO}
-                alt={displayName}
-                className='headerAvatar'
-                width={26}
-                height={26}
-              />
+              <span className='headerAvatarInitials' aria-hidden='true'>
+                {initials}
+              </span>
               <span className='headerProfileName'>{displayName}</span>
             </Link>
           </>
-        ) : (
+        ) : authUiState === 'unauthenticated' ? (
           <div className='headerAuthActions'>
             <Link to='/login' className='headerBtnLogin'>
               Login
@@ -237,7 +229,7 @@ export const Header = ({ onOpenMobileDrawer }: HeaderProps) => {
               Sign Up
             </Link>
           </div>
-        )}
+        ) : null}
       </div>
     </header>
   );

@@ -101,13 +101,13 @@ const toCount = (value: unknown): number => {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
 };
 
-// Keys + merge precedence (ports Aniraku `historyEntryKey` + mission rules)
+// Keys + merge precedence (ports AnimeLive `historyEntryKey` + mission rules)
 
 /** Server/native merge key: `animeId:episodeNumber`. */
 export const historyRowKey = (row: HistoryRow): string =>
   `${row.anime_id}:${row.episode_number}`;
 
-/** Aniraku entry key (`animeId:episode`) for legacy-shaped objects. */
+/** AnimeLive entry key (`animeId:episode`) for legacy-shaped objects. */
 export const historyEntryKey = (entry: {
   animeId?: unknown;
   anime_id?: unknown;
@@ -161,7 +161,7 @@ export const historyRowEquals = (a: HistoryRow, b: HistoryRow): boolean => {
 
 // Row builders
 
-/** Shape-map one Aniraku legacy entry (`aniraku-watch-history` element). */
+/** Shape-map one AnimeLive legacy entry (`aniraku-watch-history` element). */
 function legacyEntryToRow(item: unknown): HistoryRow | null {
   if (!item || typeof item !== 'object') return null;
   const raw = item as Record<string, unknown>;
@@ -651,7 +651,7 @@ export async function getEpisodeProgress(
   return server.timestamp >= local.timestamp ? server : local;
 }
 
-// Events (ports Aniraku subscribeToWatchHistory / publish)
+// Events (ports AnimeLive subscribeToWatchHistory / publish)
 
 export interface WatchHistoryChange {
   type: 'upsert' | 'remove' | 'clear' | 'reconcile' | 'sync';
@@ -690,7 +690,7 @@ export function subscribeToWatchHistory(
   };
 }
 
-// Server row deletes (Aniraku removeWatchHistoryEntries / clearWatchHistory)
+// Server row deletes (AnimeLive removeWatchHistoryEntries / clearWatchHistory)
 
 /** Remove one anime's rows locally (whole-anime removal, History semantics).
  * Full cleanup: unified + suffixed episode lists, visit record, per-episode

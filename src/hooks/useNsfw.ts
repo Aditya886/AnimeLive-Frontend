@@ -85,7 +85,7 @@ export const useNsfw = (): UseNsfwResult => {
         if (!cancelled && !id && !seenUser) setAuth({ loading: false, uid: null });
       })
       .catch(() => {
-        // bridge keeps loading — Aniraku semantics (never seed local while
+        // bridge keeps loading — AnimeLive semantics (never seed local while
         // auth is unresolved)
       });
     return () => {

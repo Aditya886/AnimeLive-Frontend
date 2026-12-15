@@ -1,33 +1,33 @@
-# Aniraku
+# AnimeLive
 
-> Aniraku (https://www.aniraku.tech) is a free, open-source anime streaming
+> AnimeLive (https://animelive.cc) is a free, open-source anime streaming
 > web app. It streams anime episodes in HD with subtitles (soft-subs) and
 > dubs, and builds its catalog on AniList data. No account is required to
 > watch; an optional free account syncs bookmarks, watch history, and ratings
 > across devices.
 
-Aniraku is an AGPL-3.0 open-source project (github.com/Aniraku/Aniraku).
+AnimeLive is an AGPL-3.0 open-source project (github.com/AnimeLive/AnimeLive).
 It is a media client: video files are served by third-party providers and
 the catalog is metadata from AniList (graphql.anilist.co).
 
 ## Key pages
 
-- Home: anime discovery hub — featured banner, latest episodes, top airing, upcoming: https://www.aniraku.tech/
-- Shows: ongoing and complete series, sorted by popularity, score, or newest: https://www.aniraku.tech/series
-- Movies: anime films from the catalog: https://www.aniraku.tech/movies
-- Trending: what is being watched right now: https://www.aniraku.tech/trending
-- Schedule: weekly airing schedule with per-day grouping: https://www.aniraku.tech/schedule
-- Shorts: vertical anime trailer feed: https://www.aniraku.tech/shorts
-- Anime detail pages: synopsis, episodes, characters, related anime at /info/{anilist-id}/{slug} (e.g. https://www.aniraku.tech/info/16498/attack-on-titan)
-- Watch pages: the streaming player for an episode at /watch/{anilist-id} (e.g. https://www.aniraku.tech/watch/16498)
+- Home: anime discovery hub — featured banner, latest episodes, top airing, upcoming: https://animelive.cc/
+- Shows: ongoing and complete series, sorted by popularity, score, or newest: https://animelive.cc/series
+- Movies: anime films from the catalog: https://animelive.cc/movies
+- Trending: what is being watched right now: https://animelive.cc/trending
+- Schedule: weekly airing schedule with per-day grouping: https://animelive.cc/schedule
+- Shorts: vertical anime trailer feed: https://animelive.cc/shorts
+- Anime detail pages: synopsis, episodes, characters, related anime at /info/{anilist-id}/{slug} (e.g. https://animelive.cc/info/16498/attack-on-titan)
+- Watch pages: the streaming player for an episode at /watch/{anilist-id} (e.g. https://animelive.cc/watch/16498)
 - Search: /search?query={term} — text search across the AniList catalog (search-result URLs are noindex)
-- FAQ: how the site works: https://www.aniraku.tech/faq
-- About: project background and contacts: https://www.aniraku.tech/about
-- Terms: https://www.aniraku.tech/terms
-- Privacy: https://www.aniraku.tech/privacy
-- DMCA / takedown policy: https://www.aniraku.tech/dmca
-- License (AGPL-3.0): https://www.aniraku.tech/license
-- Community guidelines: https://www.aniraku.tech/community-guidelines
+- FAQ: how the site works: https://animelive.cc/faq
+- About: project background and contacts: https://animelive.cc/about
+- Terms: https://animelive.cc/terms
+- Privacy: https://animelive.cc/privacy
+- DMCA / takedown policy: https://animelive.cc/dmca
+- License (AGPL-3.0): https://animelive.cc/license
+- Community guidelines: https://animelive.cc/community-guidelines
 
 ## Content facts
 
@@ -45,14 +45,14 @@ the catalog is metadata from AniList (graphql.anilist.co).
 
 ## For machines
 
-- Sitemap index: https://www.aniraku.tech/sitemap.xml
+- Sitemap index: https://animelive.cc/sitemap.xml
 - 20K+ anime detail URLs live under /info/{id}/{slug}; use the sitemap
   rather than enumerating ids. Hentai pages are noindexed and excluded from
   the sitemap.
 - Anime detail and watch pages are client-rendered; title, description,
   canonical and JSON-LD (TVSeries/Movie/VideoObject/BreadcrumbList) are
   applied when the app hydrates. Use the sitemap as the crawl surface.
-- Canonical host is https://www.aniraku.tech; every page carries a canonical
+- Canonical host is https://animelive.cc; every page carries a canonical
   link to that host.
 - Crawlers: standard search and AI-search agents are allowed; bulk AI
   training crawlers are disallowed in robots.txt.

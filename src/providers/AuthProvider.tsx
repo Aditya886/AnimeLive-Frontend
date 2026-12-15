@@ -255,9 +255,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-      setLoading(true);
       setUser(nextUser);
-      fetchProfile(nextUser);
+      setLoading(false);
+      void fetchProfile(nextUser);
       supabase.rpc('is_admin').then(
         ({ data }) => { if (mounted) setIsAdmin(Boolean(data)); },
         () => { if (mounted) setIsAdmin(false); },
@@ -363,6 +363,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       await supabase.auth.signOut({ scope: 'local' });
       throw new EmailVerificationRequiredError(email);
     }
+    setUser(verifiedUser);
+    setLoading(false);
+    void fetchProfile(verifiedUser);
     return { ...data, user: verifiedUser };
   }, [clearAuthState]);
 

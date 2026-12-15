@@ -266,11 +266,11 @@ const Search = () => {
   // re-runs when the ?query= changes, jsonLD/meta replaced in place).
   useSeo({
     title: query
-      ? `Search: ${query} — Anime Results | Aniraku`
-      : 'Search Anime — Browse the Catalog | Aniraku',
+      ? `Search: ${query} — Anime Results | AnimeLive`
+      : 'Search Anime — Browse the Catalog | AnimeLive',
     description: query
-      ? `Search results for "${query}" on Aniraku. Find and watch anime online for free with subtitles and dubs.`
-      : 'Search the Aniraku anime catalog by title, genre, season, and year. Watch anime online for free in HD with subtitles and dubs.',
+      ? `Search results for "${query}" on AnimeLive. Find and watch anime online for free with subtitles and dubs.`
+      : 'Search the AnimeLive anime catalog by title, genre, season, and year. Watch anime online for free in HD with subtitles and dubs.',
     canonicalPath: '/search',
     // Query URLs are thin duplicates of the catalog; keep the clean landing
     // page indexable and every result state out of the index.
@@ -436,7 +436,7 @@ const Search = () => {
     <Page className='pageShell animFadeIn'>
       <Intro className='pageIntro'>
         <p className='pageKicker'>
-          {query ? 'Search results' : 'Search Aniraku'}
+          {query ? 'Search results' : 'Search AnimeLive'}
         </p>
         <h1 className='pageTitle'>
           {query ? `“${query}”` : 'Discover something new'}

@@ -74,7 +74,7 @@ const ReloadIcon = () => (
  * BLESSED notifications API (export contract): subscribes to the lib/sync
  * store (fed by the shared 30s session poll — one interval app-wide, not one
  * per hook instance), derives the unread count from the server `read` column,
- * exposes Aniraku's click-mark-read and a manual refresh for the drawer's
+ * exposes AnimeLive's click-mark-read and a manual refresh for the drawer's
  * reload button.
  */
 export interface UseNotificationsResult {
@@ -198,7 +198,7 @@ const Notifications = ({ isOpen, onClose }: NotificationsProps) => {
     );
   };
 
-  // Aniraku row interaction: close the panel, mark read
+  // AnimeLive row interaction: close the panel, mark read
   // ONLY when the row is unread, then open the title when it has an id.
   const handleOpenItem = (item: NotificationItem) => {
     onClose();
@@ -311,7 +311,7 @@ const Notifications = ({ isOpen, onClose }: NotificationsProps) => {
               ) : (
                 <>
                   <span style={{ flex: 1 }}>
-                    Get OS alerts when new episodes drop — even while Aniraku
+                    Get OS alerts when new episodes drop — even while AnimeLive
                     is in a background tab.
                   </span>
                   <button

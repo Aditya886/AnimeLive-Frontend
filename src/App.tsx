@@ -78,7 +78,7 @@ const CommunityGuidelines = lazy(() => import('./pages/CommunityGuidelines'));
 // URLs and are lazy like the rest of the static pages.
 const About = lazy(() => import('./pages/About'));
 const Faq = lazy(() => import('./pages/Faq'));
-// MAL/AniList OAuth landing page (Aniraku port;
+// MAL/AniList OAuth landing page (AnimeLive port;
 // providers redirect to /sync/callback with ?code=&state=).
 const SyncCallback = lazy(() => import('./pages/SyncCallback'));
 
@@ -195,10 +195,10 @@ function App() {
               />
               <div className='appShellBody'>
               <Header onOpenMobileDrawer={openMobileDrawer} />
-              {/* Aniraku AniListAvailabilityBanner port — slim outage strip
+              {/* AnimeLive AniListAvailabilityBanner port — slim outage strip
                   under the header. */}
               <AniListStatusBanner />
-              {/* Global crash boundary (Aniraku App.jsx ErrorBoundary port):
+              {/* Global crash boundary (AnimeLive App.jsx ErrorBoundary port):
                   wraps everything below the nav — Sidebar/Header stay
                   outside so navigation remains possible and the pathname
                   resetKey can clear a caught crash without a reload. */}
@@ -258,10 +258,10 @@ function App() {
                     path='/profile/settings'
                     element={<Navigate to='/settings' replace />}
                   />
-                  {/* Wave C — Library Sync OAuth return (Aniraku
+                  {/* Wave C — Library Sync OAuth return (AnimeLive
                       /sync/callback, App.jsx:187) */}
                   <Route path='/sync/callback' element={<SyncCallback />} />
-                  {/* Wave A auth routes (Aniraku Supabase layer port) */}
+                  {/* Wave A auth routes (AnimeLive Supabase layer port) */}
                   <Route path='/login' element={<Auth mode='login' />} />
                   <Route path='/signup' element={<Auth mode='signup' />} />
                   <Route
@@ -284,7 +284,7 @@ function App() {
                   <Route path='/faq' element={<Faq />} />
                   {/* Catch-all — the historically "frozen" single `*` route
                       (previously the minimal Page404): the user-ordered
-                      Aniraku Error.jsx port replaces its element in place,
+                      AnimeLive Error.jsx port replaces its element in place,
                       staying LAST in the table. */}
                   <Route path='*' element={<NotFound />} />
                 </Routes>

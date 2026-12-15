@@ -98,8 +98,8 @@ const SupportPrompt = () => {
     <Sheet role="dialog" aria-modal="true" aria-labelledby="support-prompt-title" aria-describedby="support-prompt-copy">
       <Top><Signal aria-hidden="true"><i /><i /><i /><i /></Signal><span>Community support</span><CloseButton type="button" onClick={dismiss} aria-label="Dismiss support prompt"><FaTimes /></CloseButton></Top>
       <Mark aria-hidden="true"><FaHeart /></Mark>
-      <h2 id="support-prompt-title">Keep Aniraku<br /><em>moving.</em></h2>
-      <p id="support-prompt-copy">If Aniraku has helped you find something to watch, voluntary support funds {SUPPORT_FUNDING_COPY.toLowerCase()}</p>
+      <h2 id="support-prompt-title">Keep AnimeLive<br /><em>moving.</em></h2>
+      <p id="support-prompt-copy">If AnimeLive has helped you find something to watch, voluntary support funds {SUPPORT_FUNDING_COPY.toLowerCase()}</p>
       <PrimaryLink href={PATREON_URL} target="_blank" rel="noreferrer" onClick={dismiss}><span><FaHeart /> SUPPORT ON PATREON</span><FaExternalLinkAlt /></PrimaryLink>
       <UsdtPanel>
         <UsdtHead><span>{USDT_BSC_NETWORK}</span><b>NEW</b></UsdtHead>

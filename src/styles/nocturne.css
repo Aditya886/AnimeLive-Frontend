@@ -195,7 +195,7 @@ h1, h2, h3, h4, .display-heading {
 .brandLockup img {
   width: 2.2rem;
   height: 2.2rem;
-  border-radius: 0.62rem;
+  border-radius: 100%;
   object-fit: cover;
 }
 

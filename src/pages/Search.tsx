@@ -266,8 +266,8 @@ const Search = () => {
   // re-runs when the ?query= changes, jsonLD/meta replaced in place).
   useSeo({
     title: query
-      ? `Search: ${query} — Anime Results | AnimeLive`
-      : 'Search Anime — Browse the Catalog | AnimeLive',
+      ? `Search: ${query} | AnimeLive`
+      : 'Search Anime | AnimeLive',
     description: query
       ? `Search results for "${query}" on AnimeLive. Find and watch anime online for free with subtitles and dubs.`
       : 'Search the AnimeLive anime catalog by title, genre, season, and year. Watch anime online for free in HD with subtitles and dubs.',

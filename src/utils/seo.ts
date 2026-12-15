@@ -22,8 +22,10 @@ import { useEffect } from 'react';
 export const SITE_URL = 'https://animelive.cc';
 
 export interface SeoOptions {
-  /** Document title + <title> + og:title + twitter:title + meta[name=title]. */
+  /** Document title + <title> + meta[name=title] (and og/twitter fallback). */
   title: string;
+  /** Optional og:title + twitter:title override. Defaults to `title`. */
+  ogTitle?: string;
   /** meta[name=description] + og:description + twitter:description (optional). */
   description?: string;
   /**
@@ -143,6 +145,7 @@ export function breadcrumbLd(name: string, path: string): object {
 export function useSeo(options: SeoOptions): void {
   const {
     title,
+    ogTitle,
     description,
     ogDescription,
     canonicalPath,
@@ -159,8 +162,9 @@ export function useSeo(options: SeoOptions): void {
     // Title
     document.title = title;
     setMeta('title', title);
-    setMetaProperty('og:title', title);
-    setMetaProperty('twitter:title', title);
+    const socialTitle = ogTitle ?? title;
+    setMetaProperty('og:title', socialTitle);
+    setMetaProperty('twitter:title', socialTitle);
 
     // Description
     if (description !== undefined) {
@@ -208,6 +212,7 @@ export function useSeo(options: SeoOptions): void {
     // jsonLdKey is the serialised form of jsonLd (inline literals).
   }, [
     title,
+    ogTitle,
     description,
     ogDescription,
     canonicalPath,

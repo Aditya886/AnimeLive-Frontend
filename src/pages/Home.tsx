@@ -318,20 +318,25 @@ const Home = () => {
   }, []);
 
   useSeo({
-    title: 'AnimeLive — Your Anime. Your World.',
+    title: 'AnimeLive – Discover Anime, Explore Your World',
+    ogTitle: 'AnimeLive – Your Anime. Your World.',
     description:
-      'Discover and explore anime, movies and series on AnimeLive.',
+      'Your Anime. Your World. Discover trending anime, explore popular series, find your next favourite and follow the latest anime releases with AnimeLive.',
+    ogDescription:
+      'Discover trending anime, explore popular series and find your next favourite with AnimeLive.',
+    image: 'https://animelive.cc/favicon.webp',
     canonicalPath: '/',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
-      name: 'AnimeLive — Your Anime. Your World.',
+      name: 'AnimeLive – Discover Anime, Explore Your World',
       url: 'https://animelive.cc/',
       inLanguage: 'en-US',
       isPartOf: {
         '@type': 'WebSite',
         name: 'AnimeLive',
-        url: 'https://animelive.cc',
+        alternateName: 'AnimeLive',
+        url: 'https://animelive.cc/',
       },
     },
   });

@@ -764,7 +764,7 @@ const Trending = () => {
   const ranked = useMemo(() => leaderboard.slice(1), [leaderboard]);
 
   useSeo({
-    title: 'Trending Anime — Most Popular This Season | AnimeLive',
+    title: 'Trending Anime | AnimeLive',
     description:
       'Browse the top trending anime by season and year on AnimeLive. Discover the most popular airing, upcoming, and classic titles — watch online free in HD with subtitles and dubs.',
     canonicalPath: '/trending',

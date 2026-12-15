@@ -3546,8 +3546,8 @@ const Info: React.FC = () => {
       : '';
   useSeo({
     title: animeInfo
-      ? `${seoTitle} — Watch ${seoFormat} Online Free | AnimeLive`
-      : 'Anime — AnimeLive',
+      ? `${seoTitle} – Anime Details | AnimeLive`
+      : 'Anime Details | AnimeLive',
     description: animeInfo
       ? `Watch ${seoTitle} online for free on AnimeLive. ${seoFormat}${
           animeInfo.totalEpisodes

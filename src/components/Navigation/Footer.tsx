@@ -21,7 +21,7 @@ const Footer = () => {
         <span>AnimeLive</span>
       </Link>
 
-      <p className='footerDisclaimer'>
+      <p className='footerDisclaimer' data-nosnippet>
         AnimeLive — Your Anime. Your World. AnimeLive does not host, store, or distribute media files. All content is
         linked from third-party providers.
       </p>
@@ -36,7 +36,7 @@ const Footer = () => {
         <Link to='/community-guidelines'>Community Guidelines</Link>
       </nav>
 
-      <div className='footerMeta'>
+      <div className='footerMeta' data-nosnippet>
         <span>© 2026 AnimeLive Contributors · AGPL-3.0 · v2.1.0</span>
         <details className='footerTheme'>
           <summary>Theme</summary>
@@ -56,7 +56,7 @@ const Footer = () => {
         </details>
       </div>
 
-      <p className='footerAttribution'>
+      <p className='footerAttribution' data-nosnippet>
         This product uses TMDB and the TMDB APIs but is not endorsed, certified,
         or otherwise approved by TMDB. Not affiliated with AniList or any
         studio.

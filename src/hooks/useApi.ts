@@ -1095,6 +1095,24 @@ export function invalidateAnirakuStream({
   );
 }
 
+const anirakuStreamInflight = new Map<string, Promise<any>>();
+let backendUnavailableUntil = 0;
+let backendConsecutiveFailures = 0;
+
+function noteBackendFailure(err: unknown): void {
+  const status = (err as { response?: { status?: number } })?.response?.status;
+  if (!status || status === 502 || status === 503 || status === 429) {
+    backendConsecutiveFailures += 1;
+    const backoffMs = Math.min(60_000, 10_000 * 2 ** (backendConsecutiveFailures - 1));
+    backendUnavailableUntil = Date.now() + backoffMs;
+  }
+}
+
+function noteBackendSuccess(): void {
+  backendConsecutiveFailures = 0;
+  backendUnavailableUntil = 0;
+}
+
 export async function fetchAnirakuStream({
   animeId,
   episode,
@@ -1111,24 +1129,40 @@ export async function fetchAnirakuStream({
   );
   const cached = anirakuStreamCache.get(cacheKey);
   if (cached) return cached;
-  // /stream resolves playable source URLs — a streaming hop, NOT a
-  // server-selection/metadata call. It therefore rides the PLAYBACK base
-  // (the backend directly on deployments that bypass the function) instead
-  // of the function, exactly like the media bytes it points at. Track /
-  // Language / Episode / Server selection stays on the function.
-  const { data } = await directAxios.post(
-    playbackUrl(`${ANIRAKU_BASE}/api/v1/stream`),
-    {
-      animeId,
-      episode,
-      lang,
-      ...(provider ? { provider } : {}),
-      quality,
-    },
-    { timeout: 55000 },
-  );
-  anirakuStreamCache.set(cacheKey, data);
-  return data;
+
+  const inflight = anirakuStreamInflight.get(cacheKey);
+  if (inflight) return inflight;
+
+  if (Date.now() < backendUnavailableUntil) {
+    throw new Error('Streaming backend temporarily unavailable; retrying shortly.');
+  }
+
+  const reqPromise = (async () => {
+    try {
+      const { data } = await directAxios.post(
+        playbackUrl(`${ANIRAKU_BASE}/api/v1/stream`),
+        {
+          animeId,
+          episode,
+          lang,
+          ...(provider ? { provider } : {}),
+          quality,
+        },
+        { timeout: 55000 },
+      );
+      noteBackendSuccess();
+      anirakuStreamCache.set(cacheKey, data);
+      return data;
+    } catch (err) {
+      noteBackendFailure(err);
+      throw err;
+    } finally {
+      anirakuStreamInflight.delete(cacheKey);
+    }
+  })();
+
+  anirakuStreamInflight.set(cacheKey, reqPromise);
+  return reqPromise;
 }
 
 export async function fetchAnirakuServers(

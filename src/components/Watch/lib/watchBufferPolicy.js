@@ -1,5 +1,7 @@
 const MEBIBYTE = 1024 * 1024
 const TERMINAL_HLS_HTTP_STATUSES = new Set([401, 403, 404, 410, 429])
+export const RATE_LIMITED_STREAM_MESSAGE =
+  'This streaming provider is temporarily rate-limited. Please try again later.'
 
 // hls.js and dash.js default forward/backward buffer targets. We deliberately
 // do NOT pin maxBufferLength / maxMaxBufferLength / backBufferLength here —
@@ -60,6 +62,39 @@ export function getHlsRequestCacheMode(_context = {}) {
  */
 export function isTerminalHlsStatus(status) {
   return TERMINAL_HLS_HTTP_STATUSES.has(Number(status))
+}
+
+export function isRateLimitedHlsError(data) {
+  const status = Number(data?.response?.code ?? data?.response?.status ?? 0)
+  return status === 429
+}
+
+export function parseRetryAfterMs(headerValue, nowMs = Date.now()) {
+  if (headerValue == null) return null
+  const raw = String(headerValue).trim()
+  if (!raw) return null
+  if (/^\d+$/.test(raw)) {
+    return Math.max(0, Number(raw) * 1000)
+  }
+  const targetMs = Date.parse(raw)
+  if (!Number.isFinite(targetMs)) return null
+  return Math.max(0, targetMs - nowMs)
+}
+
+export function extractHlsRetryAfterMs(data, nowMs = Date.now()) {
+  const fromXhr = data?.networkDetails?.getResponseHeader?.('Retry-After')
+  const fromFetch = data?.response?.headers?.get?.('Retry-After')
+  const fromObj =
+    data?.response?.headers?.['retry-after'] ??
+    data?.response?.headers?.['Retry-After']
+  return parseRetryAfterMs(fromXhr ?? fromFetch ?? fromObj ?? null, nowMs)
+}
+
+export function buildHlsTransportPlan(url, proxiedUrl, verification) {
+  if (verification === 'direct') {
+    return url ? [url] : []
+  }
+  return Array.from(new Set([proxiedUrl, url]).values()).filter(Boolean)
 }
 
 /**

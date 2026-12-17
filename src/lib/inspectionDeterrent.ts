@@ -6,11 +6,11 @@
  * module only discourages casual right-click and shortcut inspection while
  * preserving typing, forms, accessibility, video playback, and navigation.
  *
- * Set `VITE_DISABLE_INSPECTION_DETERRENT=true` to disable globally.
+ * Set `VITE_ENABLE_INSPECTION_DETERRENT=true` to enable the deterrent.
  */
 
 export const INSPECTION_DETERRENT_ENABLED =
-  import.meta.env.VITE_DISABLE_INSPECTION_DETERRENT !== 'true';
+  import.meta.env.VITE_ENABLE_INSPECTION_DETERRENT === 'true';
 
 export interface DeterrentOptions {
   enabled?: boolean;

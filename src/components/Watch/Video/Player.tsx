@@ -18,16 +18,14 @@ import {
 } from '../lib/watchEmbedFallback';
 import { type LinkableTitle } from '../../../utils/animePaths';
 import {
+  RATE_LIMITED_STREAM_MESSAGE,
+  buildHlsTransportPlan,
+  extractHlsRetryAfterMs,
   getHlsBufferPolicy,
   getHlsLoadPolicies,
   getHlsRequestCacheMode,
+  isRateLimitedHlsError,
 } from '../lib/watchBufferPolicy';
-import {
-  configureSegmentPool,
-  createPooledFragLoader,
-  prefetchSegments,
-  resetSegmentPool,
-} from '../../../lib/hlsPrefetch';
 import {
   attemptSkipSegment,
   shouldShowManualSkipOverlay,
@@ -274,6 +272,7 @@ export type PlayerProps = {
 type PlaybackCandidate = {
   url: string;
   type?: string;
+  verification?: string;
   subs: { url: string; lang: string; label: string }[];
   headers: Record<string, string>;
   quality?: string;
@@ -1679,6 +1678,13 @@ export function Player({
   // second total failure leaves the normal error path intact.
   const streamRefreshedRef = useRef(false);
   const fetchFnRef = useRef<() => void>(() => {});
+  const srcVerificationRef = useRef<string | undefined>(undefined);
+  const streamAbortControllerRef = useRef<AbortController | null>(null);
+  const nativeQualitiesAbortRef = useRef<AbortController | null>(null);
+  const rateLimitedUntilRef = useRef(0);
+  const [rateLimitedMessage, setRateLimitedMessage] = useState<string | null>(
+    null,
+  );
   // No-source UI.
   // `streamRetry` rides the discovery effect's deps so the overlay's Retry
   // button re-runs the SAME /stream fetch path; `sourceFailed` flips when
@@ -2082,9 +2088,10 @@ export function Player({
     // unmount effect routes through here; the build effect also calls this
     // before constructing a replacement instance).
     removePlayerKeydown();
-    resetSegmentPool();
     bufferIndicatorCleanupRef.current?.();
     bufferIndicatorCleanupRef.current = null;
+    nativeQualitiesAbortRef.current?.abort();
+    nativeQualitiesAbortRef.current = null;
     hoverPreviewCleanupRef.current?.();
     hoverPreviewCleanupRef.current = null;
     timelineHoverCleanupRef.current?.cleanup();
@@ -2127,6 +2134,8 @@ export function Player({
 
   useEffect(
     () => () => {
+      streamAbortControllerRef.current?.abort();
+      streamAbortControllerRef.current = null;
       destroyPlayer();
     },
     [destroyPlayer],
@@ -2187,8 +2196,13 @@ export function Player({
     failedServerKeysRef.current.clear();
     failedCandidateUrlsRef.current.clear();
     setShowEndedOverlay(false);
+    setRateLimitedMessage(null);
+    rateLimitedUntilRef.current = 0;
 
     fetchAndSetAnimeSource();
+    return () => {
+      streamAbortControllerRef.current?.abort();
+    };
   }, [
     animeId,
     episode,
@@ -2490,13 +2504,12 @@ export function Player({
       subTracks: nextSubs,
       streamHeaders: nextHeaders,
     });
-    // The prefetch pool fetches with the same CDN headers as the player.
-    configureSegmentPool(c.headers ?? null);
     reportPlayingSource(c.url, auto);
     if (streamSignatureRef.current === nextSignature) {
       return;
     }
     streamSignatureRef.current = nextSignature;
+    srcVerificationRef.current = c.verification;
     setSrc(nextSrc);
     setSrcType(nextSrcType);
     setSubTracks(nextSubs);
@@ -2583,6 +2596,10 @@ export function Player({
         out.push({
           url,
           type: typeof source.type === 'string' ? source.type : undefined,
+          verification:
+            typeof source.verification === 'string'
+              ? source.verification
+              : undefined,
           subs: Array.isArray(source.subtitles) ? source.subtitles : [],
           headers: (server.headers ?? {}) as Record<string, string>,
           quality:
@@ -2609,8 +2626,12 @@ export function Player({
   }
 
   async function fetchAndSetAnimeSource() {
+    streamAbortControllerRef.current?.abort();
+    const abortController = new AbortController();
+    streamAbortControllerRef.current = abortController;
     const requestId = ++streamRequestIdRef.current;
     setSourceFailed(false);
+    setRateLimitedMessage(null);
     // Fresh discovery (episode/lang/override switch) — the next apply
     // always re-reports, even if the URL matches the previous stamp.
     lastPlayReportRef.current = '';
@@ -2622,10 +2643,21 @@ export function Player({
       let streamData: any = null;
       try {
         streamData = await fetchAnirakuStream({ animeId, episode, lang });
-      } catch {
+      } catch (err) {
+        if (
+          abortController.signal.aborted ||
+          (err as { name?: string })?.name === 'AbortError'
+        ) {
+          return;
+        }
         // Playback can still proceed via the override below.
       }
-      if (streamRequestIdRef.current !== requestId) return;
+      if (
+        abortController.signal.aborted ||
+        streamRequestIdRef.current !== requestId
+      ) {
+        return;
+      }
       // Build the full quality candidate list from /stream: every
       // non-embed source, tagged with its provider quality label.
       const streamSources = Array.isArray(streamData?.sources)
@@ -2651,6 +2683,8 @@ export function Player({
         .map((s: any) => ({
           url: s.url as string,
           type: s.type as string | undefined,
+          verification:
+            typeof s?.verification === 'string' ? s.verification : undefined,
           subs: Array.isArray(s.subtitles) ? s.subtitles : [],
           headers: streamHeaders,
           // Provider quality label (e.g. "1080p") — drives the quality
@@ -2680,16 +2714,18 @@ export function Player({
       if (srcOverride && !overrideFailedRef.current) {
         // Tag the override with its quality label (matched against /stream's
         // list when possible) so the quality menu can mark it active.
-        const overrideQuality =
-          streamCandidates.find((c) => c.url === srcOverride)?.quality ??
+        const matchedOverride =
+          streamCandidates.find((c) => c.url === srcOverride) ??
           streamCandidates.find(
             (c) =>
               typeof c.quality === 'string' &&
               srcOverride.includes(String(c.quality)),
-          )?.quality;
+          );
+        const overrideQuality = matchedOverride?.quality;
         pushCandidate({
           url: srcOverride,
           type: srcOverrideType ?? (detectHls(srcOverride) ? 'hls' : undefined),
+          verification: matchedOverride?.verification,
           subs: Array.isArray(subsOverride) ? subsOverride : [],
           headers: headersOverride ?? streamHeaders,
           quality: overrideQuality ?? 'current',
@@ -2731,6 +2767,12 @@ export function Player({
         setSourceFailed(true);
       }
     } catch (error) {
+      if (
+        abortController.signal.aborted ||
+        (error as { name?: string })?.name === 'AbortError'
+      ) {
+        return;
+      }
       console.error('Failed to fetch anime streaming links', error);
       setSourceFailed(true);
     }
@@ -2740,7 +2782,11 @@ export function Player({
   // No-source overlay Retry — bumping streamRetry re-runs the discovery
   // effect above (it is in the deps); in embed-missing mode that fall-through
   // also lets a found HLS source replace the empty iframe.
-  const retryStreamFetch = () => setStreamRetry((n) => n + 1);
+  const retryStreamFetch = () => {
+    setRateLimitedMessage(null);
+    rateLimitedUntilRef.current = 0;
+    setStreamRetry((n) => n + 1);
+  };
 
   function formatTime(seconds: number): string {
     const minutes = Math.floor(seconds / 60);
@@ -3829,19 +3875,23 @@ export function Player({
             art: ArtInstance,
           ) => {
             const proxiedUrl = proxied(url);
-            // Proxy first; an already-proxied backend URL collapses to a
-            // single-entry plan (never re-wrap, never dial the raw CDN leg
-            // twice) — same shape as the reference transport plan.
-            const hlsTransportPlan = Array.from(
-              new Set([proxiedUrl, url]).values(),
-            ).filter(Boolean);
+            // Direct sources skip the disabled /api/v1/proxy completely;
+            // non-direct sources keep the proxy-first fallback plan.
+            const hlsTransportPlan = buildHlsTransportPlan(
+              url,
+              proxiedUrl,
+              srcVerificationRef.current,
+            );
             let hlsTransportIndex = 0;
 
             const updateNativeHlsQualities = async () => {
+              nativeQualitiesAbortRef.current?.abort();
+              const controller = new AbortController();
+              nativeQualitiesAbortRef.current = controller;
               try {
                 const response = await fetch(
                   hlsTransportPlan[hlsTransportIndex],
-                  { cache: 'no-store' },
+                  { cache: 'no-store', signal: controller.signal },
                 );
                 if (!response.ok) return;
                 const lines = (await response.text()).split(/\r?\n/);
@@ -3978,10 +4028,6 @@ export function Player({
               );
               const hlsConfig: any = {
                 enableWorker: false,
-                // Fragment loader backed by the prefetch pool: pooled
-                // segments are served from memory; every miss delegates to
-                // the default network loader.
-                fLoader: createPooledFragLoader(HlsCtor),
                 // Subtitles are rendered by ArtPlayer. Native rendering would
                 // also show the manifest's DEFAULT=YES rendition (duplicate).
                 renderTextTracksNatively: false,
@@ -3996,7 +4042,7 @@ export function Player({
                 maxMaxBufferLength: 60,
                 backBufferLength: 90,
                 ...bufferPolicy,
-                startFragPrefetch: true,
+                startFragPrefetch: false,
                 lowLatencyMode: false,
                 appendInSequenceGaps: true,
                 forceKeyFrameOnDiscontinuity: true,
@@ -4035,6 +4081,21 @@ export function Player({
               };
               hls.on(HlsCtor.Events.ERROR, (_event: unknown, data: any) => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
+                if (isRateLimitedHlsError(data)) {
+                  const retryAfterMs = extractHlsRetryAfterMs(data);
+                  if (retryAfterMs !== null) {
+                    rateLimitedUntilRef.current = Date.now() + retryAfterMs;
+                  }
+                  try {
+                    hls.destroy();
+                  } catch {
+                    // engine already gone
+                  }
+                  hlsRef.current = null;
+                  setRateLimitedMessage(RATE_LIMITED_STREAM_MESSAGE);
+                  setSourceFailed(true);
+                  return;
+                }
                 if (!data?.fatal) {
                   if (data?.type !== HlsCtor.ErrorTypes.NETWORK_ERROR) return;
                   // Ignore aborted requests (e.g. user seeking) so they don't
@@ -4401,67 +4462,11 @@ export function Player({
                 art.setting.update(buildHlsQualitySetting(hls.currentLevel));
                 hlsQualitySyncRef = () => syncHlsQualitySetting();
               };
-              // Segment pool: keep the next ~8 fragments in flight together
-              // (hls.js loads them one-by-one) and serve them to the demuxer
-              // from memory via the pooled fLoader — the buffer fills
-              // several segments at a time. Pool misses fall straight back
-              // to hls.js's normal network loader (lib/hlsPrefetch).
-              const warmUpcomingSegments = () => {
-                try {
-                  const details =
-                    hls.levels?.[hls.currentLevel]?.details ??
-                    hls.levels?.[hls.loadLevel]?.details;
-                  if (!details?.fragments?.length) return;
-                  const t = Number(video.currentTime) || 0;
-                  const upcoming: {
-                    url: string;
-                    byteRange?: [number, number];
-                  }[] = [];
-                  for (const frag of details.fragments) {
-                    if (upcoming.length >= 8) break;
-                    const start = Number(frag.start) || 0;
-                    const end = start + (Number(frag.duration) || 0);
-                    // Only fragments at/after the playhead.
-                    if (end <= t) continue;
-                    if (!frag.url) continue;
-                    const br = frag.byteRange as [number, number] | null;
-                    upcoming.push({
-                      url: frag.url,
-                      byteRange:
-                        br && Number(br[1]) > 0 ? [Number(br[0]), Number(br[1])] : undefined,
-                    });
-                  }
-                  // The init segment (EXT-X-MAP) rides the same pool.
-                  const initSegment = (
-                    details as unknown as { initSegment?: { url?: string } }
-                  ).initSegment;
-                  if (initSegment?.url) {
-                    upcoming.unshift({ url: initSegment.url });
-                  }
-                  prefetchSegments(upcoming);
-                } catch {
-                  // prefetch is best-effort — never disturb playback
-                }
-              };
-              hls.on(HlsCtor.Events.LEVEL_LOADED, () => {
-                if (disposed || buildIdRef.current !== myBuildId) return;
-                warmUpcomingSegments();
-              });
               hls.on(HlsCtor.Events.FRAG_BUFFERED, () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
                 networkErrorStreak = 0;
                 mediaRetries = 0;
-                warmUpcomingSegments();
               });
-              video.addEventListener('seeking', () => {
-                resetSegmentPool();
-              });
-              video.addEventListener('seeked', warmUpcomingSegments);
-              hls.on(HlsCtor.Events.LEVEL_SWITCHED, () => {
-                if (disposed || buildIdRef.current !== myBuildId) return;
-                warmUpcomingSegments();
-              });
-
               hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
                 try {
@@ -4469,7 +4474,6 @@ export function Player({
                 } catch (err) {
                   console.error('[aniraku] quality menu setup failed:', err);
                 }
-                warmUpcomingSegments();
                 console.debug(
                   '[aniraku] MANIFEST_PARSED — levels:',
                   (hls.levels || []).map((l: any) => `${l?.height}p/${Math.round((l?.bitrate || 0) / 1000)}k`),
@@ -4504,7 +4508,6 @@ export function Player({
                 // hlsQualitySyncRef (assigned by the latest menu setup).
                 hlsQualitySyncRef?.();
               });
-              resetSegmentPool();
               try {
                 hls.loadSource(hlsTransportPlan[hlsTransportIndex]);
                 hls.attachMedia(video);
@@ -4750,20 +4753,10 @@ export function Player({
         art.video,
         progressInner,
       );
-      // Hover frame preview (desktop pointers only): hidden second video
-      // + canvas above the bar — needs the ORIGINAL source URL (the main
-      // video's src is a MediaSource blob once hls.js attaches, useless to
-      // a second element) plus the same proxy the main engine uses.
-      const artRoot = art.video?.closest('.art-video-player') ?? null;
-      hoverPreviewCleanupRef.current = createHoverFramePreview({
-        video: art.video,
-        control: artRoot?.querySelector('.art-control-progress') ?? null,
-        root: artRoot,
-        src,
-        isHls: srcType === 'hls',
-        hlsLoader: hlsPreloadPromiseRef.current,
-        buildUrl: proxied,
-      });
+      // Hover frame preview disabled to prevent a second HLS.js instance from
+      // duplicating manifest/segment requests and server bandwidth.
+      void createHoverFramePreview;
+      hoverPreviewCleanupRef.current = () => {};
       timelineHoverCleanupRef.current = createTimelineHoverPreview(
         art.video,
         progressInner,
@@ -5442,9 +5435,11 @@ export function Player({
           No streaming source for this anime yet
         </div>
         <div style={{ fontSize: 13, color: '#94a3b8' }}>
-          {isEmbedded
-            ? 'This server returned no playable embed for this episode — retry, or pick another server.'
-            : 'No provider returned a playable source for this episode right now — try again in a moment.'}
+          {rateLimitedMessage
+            ? rateLimitedMessage
+            : isEmbedded
+              ? 'This server returned no playable embed for this episode — retry, or pick another server.'
+              : 'No provider returned a playable source for this episode right now — try again in a moment.'}
         </div>
       </div>
       <button

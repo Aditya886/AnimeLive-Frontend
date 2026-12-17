@@ -132,6 +132,15 @@ const activeTasks = new Map<string, AbortController>();
  * after validation; progress lives in the floating DownloadStack pill.
  */
 export function startEpisodeDownload(args: EpisodeDownloadArgs): void {
+  const candidate = args.preferredSourceUrl
+    ? playbackUrl(args.preferredSourceUrl)
+    : '';
+  if (!candidate || candidate.includes('/api/v1/proxy') || candidate.includes('/api/v1/download')) {
+    showToast('Episode downloads are temporarily disabled to conserve server bandwidth.', {
+      type: 'info',
+    });
+    return;
+  }
   const id = `${args.anilistId}:${args.episode}:${args.lang}`;
   if (activeTasks.has(id)) {
     showToast('Already downloading this episode', { type: 'info' });

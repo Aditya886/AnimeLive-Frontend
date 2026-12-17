@@ -25,6 +25,8 @@ import {
   getHlsLoadPolicies,
   getHlsRequestCacheMode,
   isRateLimitedHlsError,
+  probeDirectSubtitleAccess,
+  resolveSubtitleUrl,
 } from '../lib/watchBufferPolicy';
 import {
   attemptSkipSegment,
@@ -3387,16 +3389,25 @@ export function Player({
       const proxied = (u: string) => proxiedMediaUrl(u, streamHeaders);
 
       // Subtitle tracks: dedupe + language numbering, then normalize
-      const numberedTracks = subTracks.map((t, i, list) => {
-        const language = t.lang || 'Unknown';
-        const dupBefore = list.slice(0, i).filter((x) => x.lang === language)
-          .length;
-        const dupTotal = list.filter((x) => x.lang === language).length;
-        // Two same-language tracks become `English 1` / `English 2`.
-        const base = prettySubLabel(t, i);
-        const label = dupTotal > 1 ? `${base} ${dupBefore + 1}` : base;
-        return { url: proxied(t.url), lang: language, label, type: t.type };
-      });
+      const isDirectSource = srcVerificationRef.current === 'direct';
+      const numberedTracks = subTracks
+        .map((t, i, list) => {
+          const resolved = resolveSubtitleUrl(t.url, {
+            verification: srcVerificationRef.current,
+            headers: streamHeaders,
+            proxiedUrl: proxied(t.url),
+          });
+          if (!resolved.url) return null;
+          const language = t.lang || 'Unknown';
+          const dupBefore = list.slice(0, i).filter((x) => x.lang === language)
+            .length;
+          const dupTotal = list.filter((x) => x.lang === language).length;
+          // Two same-language tracks become `English 1` / `English 2`.
+          const base = prettySubLabel(t, i);
+          const label = dupTotal > 1 ? `${base} ${dupBefore + 1}` : base;
+          return { url: resolved.url, lang: language, label, type: t.type };
+        })
+        .filter((t): t is NonNullable<typeof t> => t !== null);
       const subtitleTracks = normalizeSubtitleTracks(numberedTracks);
       const savedSubtitleTrack = subtitlePreferencesRef.current.track;
       // Subtitles are ON by default (English or the first track) until the
@@ -3408,13 +3419,19 @@ export function Player({
       const captionsDisabled = savedSubtitleTrack === 'off';
       const initialSubtitleTrack =
         preferredSubtitleTrack || subtitleTracks[0] || null;
-      // Kick off format detection now so it overlaps player setup.
+      // Kick off format detection (and direct CORS check when direct) now so
+      // it overlaps player setup.
       const initialSubtitleTypePromise = initialSubtitleTrack
         ? resolveSubtitleType(
             initialSubtitleTrack.url,
             initialSubtitleTrack.type,
           )
         : null;
+      const initialSubtitleAccessPromise = initialSubtitleTrack
+        ? isDirectSource
+          ? probeDirectSubtitleAccess(initialSubtitleTrack.url)
+          : Promise.resolve(true)
+        : Promise.resolve(false);
 
       const switchSubtitleTrack = async (
         track: SubtitleTrack | null,
@@ -3457,7 +3474,29 @@ export function Player({
         const flagsOn = art as unknown as Record<string, unknown>;
         flagsOn._anirakuSubtitleEnabled = true;
         if (art.template.$subtitle) art.template.$subtitle.style.display = '';
-        const subtitleUrl = proxied(nextTrack.url);
+        const subtitleUrl = nextTrack.url;
+        if (isDirectSource) {
+          const accessible = await probeDirectSubtitleAccess(subtitleUrl);
+          if (switchGeneration !== subtitleSwitchGenerationRef.current) {
+            return null;
+          }
+          if (!accessible) {
+            if (art.template.$subtitle) {
+              art.template.$subtitle.style.display = 'none';
+              art.template.$subtitle.innerHTML = '';
+            }
+            if (art.subtitle.textTrack) {
+              try {
+                art.subtitle.textTrack.mode = 'disabled';
+              } catch {
+                // track already gone
+              }
+            }
+            flagsOn._anirakuSubtitleEnabled = false;
+            showToast('Subtitles unavailable for this source');
+            return null;
+          }
+        }
         const subtitleType = await resolveSubtitleType(
           subtitleUrl,
           nextTrack.type,
@@ -4551,9 +4590,14 @@ export function Player({
           },
         },
       };
-      if (initialSubtitleTrack && initialSubtitleTypePromise) {
+      const initialSubtitleAccessible = await initialSubtitleAccessPromise;
+      if (
+        initialSubtitleTrack &&
+        initialSubtitleTypePromise &&
+        initialSubtitleAccessible
+      ) {
         playerConfig.subtitle = {
-          url: proxied(initialSubtitleTrack.url),
+          url: initialSubtitleTrack.url,
           type: await initialSubtitleTypePromise,
           name: initialSubtitleTrack.label,
           encoding: 'utf-8',

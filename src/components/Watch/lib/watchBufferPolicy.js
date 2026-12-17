@@ -97,6 +97,46 @@ export function buildHlsTransportPlan(url, proxiedUrl, verification) {
   return Array.from(new Set([proxiedUrl, url]).values()).filter(Boolean)
 }
 
+export function resolveSubtitleUrl(
+  url,
+  { verification, headers, proxiedUrl } = {},
+) {
+  const trimmed = String(url || '').trim()
+  if (!trimmed) {
+    return { url: null, direct: false, reason: 'empty' }
+  }
+  if (verification === 'direct') {
+    const hasCustomHeaders =
+      Boolean(headers) && Object.keys(headers).length > 0
+    if (hasCustomHeaders) {
+      return { url: null, direct: false, reason: 'requires-headers' }
+    }
+    return { url: trimmed, direct: true, reason: null }
+  }
+  return {
+    url: proxiedUrl || null,
+    direct: false,
+    reason: proxiedUrl ? null : 'unavailable',
+  }
+}
+
+export async function probeDirectSubtitleAccess(
+  url,
+  { signal, fetchImpl = globalThis.fetch } = {},
+) {
+  if (!url || typeof fetchImpl !== 'function') return false
+  try {
+    const response = await fetchImpl(url, {
+      mode: 'cors',
+      credentials: 'omit',
+      signal,
+    })
+    return Boolean(response?.ok)
+  } catch {
+    return false
+  }
+}
+
 /**
  * hls.js owns transient segment, playlist, and manifest retry. Letting the
  * outer player reload the source at the first recoverable failure discards

@@ -19,6 +19,21 @@ export function buildHlsTransportPlan(
   proxiedUrl: string,
   verification?: string,
 ): string[];
+export function resolveSubtitleUrl(
+  url: string,
+  options?: {
+    verification?: string;
+    headers?: Record<string, string> | null;
+    proxiedUrl?: string;
+  },
+): { url: string | null; direct: boolean; reason: string | null };
+export function probeDirectSubtitleAccess(
+  url: string,
+  options?: {
+    signal?: AbortSignal;
+    fetchImpl?: typeof fetch;
+  },
+): Promise<boolean>;
 export function getHlsLoadPolicies(): Record<string, unknown>;
 export function getDashBufferPolicy(
   connection?: Record<string, unknown>,

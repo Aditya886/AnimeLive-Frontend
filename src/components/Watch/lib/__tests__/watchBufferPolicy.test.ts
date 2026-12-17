@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   RATE_LIMITED_STREAM_MESSAGE,
   SUBTITLE_UNAVAILABLE_MESSAGE,
+  PLAYBACK_STATES,
   buildHlsTransportPlan,
   extractHlsRetryAfterMs,
   getHlsLoadPolicies,
@@ -11,7 +12,9 @@ import {
   parseRetryAfterMs,
   probeDirectSubtitleAccess,
   resetSubtitleAvailabilityCache,
+  resolveHlsFatalAction,
   resolveSubtitleUrl,
+  transitionPlaybackState,
 } from '../watchBufferPolicy';
 
 describe('watchBufferPolicy rate-limit & transport helpers', () => {
@@ -207,5 +210,79 @@ describe('watchBufferPolicy rate-limit & transport helpers', () => {
     expect(
       buildHlsTransportPlan('https://cdn.example.com/master.m3u8', '', 'direct'),
     ).toEqual(['https://cdn.example.com/master.m3u8']);
+
+    // Worker /api/v1/proxy 410 URL is rejected immediately without network fetch
+    const proxySubUrl =
+      'https://api.animelive.cc/api/v1/proxy?url=https%3A%2F%2Fcdn.example.com%2Feng-2.vtt';
+    const unusedFetch = vi.fn();
+    await expect(
+      probeDirectSubtitleAccess(proxySubUrl, {
+        fetchImpl: unusedFetch as unknown as typeof fetch,
+      }),
+    ).resolves.toBe(false);
+    expect(isSubtitleUnavailable(proxySubUrl)).toBe(true);
+    expect(unusedFetch).not.toHaveBeenCalled();
+
+    // HTTP 410 from any endpoint is marked unavailable with no retry
+    const url410 = 'https://cdn.example.com/sub-410.vtt';
+    const fetch410 = vi
+      .fn()
+      .mockResolvedValue(new Response('Gone', { status: 410 }));
+    await expect(
+      probeDirectSubtitleAccess(url410, {
+        fetchImpl: fetch410 as unknown as typeof fetch,
+      }),
+    ).resolves.toBe(false);
+    expect(isSubtitleUnavailable(url410)).toBe(true);
+    expect(fetch410).toHaveBeenCalledTimes(1);
+  });
+
+  it('transitions HLS fatal media and network errors cleanly instead of spinning forever', () => {
+    expect(
+      resolveHlsFatalAction({ type: 'mediaError', mediaRetries: 0 }),
+    ).toBe('recoverMedia');
+    expect(
+      resolveHlsFatalAction({ type: 'mediaError', mediaRetries: 1 }),
+    ).toBe('fail');
+    expect(
+      resolveHlsFatalAction({
+        type: 'networkError',
+        playbackStarted: false,
+        transportIndex: 0,
+        transportLength: 2,
+      }),
+    ).toBe('nextTransport');
+    expect(
+      resolveHlsFatalAction({
+        type: 'networkError',
+        playbackStarted: false,
+        transportIndex: 1,
+        transportLength: 2,
+      }),
+    ).toBe('fail');
+  });
+
+  it('tracks the complete HLS playback state machine without infinite loading', () => {
+    let state = transitionPlaybackState(PLAYBACK_STATES.IDLE, 'LOAD_START');
+    expect(state).toBe('loading');
+
+    state = transitionPlaybackState(state, 'MANIFEST_PARSED');
+    expect(state).toBe('manifest_loaded');
+
+    state = transitionPlaybackState(state, 'WAITING');
+    expect(state).toBe('buffering');
+
+    state = transitionPlaybackState(state, 'PLAYING');
+    expect(state).toBe('playing');
+
+    state = transitionPlaybackState(state, 'RECOVERING');
+    expect(state).toBe('recovering');
+
+    state = transitionPlaybackState(state, 'NO_PLAYABLE_DATA');
+    expect(state).toBe('failed');
+
+    // Failed state stays failed until an explicit RESET or LOAD_START
+    expect(transitionPlaybackState(state, 'MANIFEST_PARSED')).toBe('failed');
+    expect(transitionPlaybackState(state, 'RESET')).toBe('idle');
   });
 });

@@ -138,26 +138,91 @@ export function resolveSubtitleUrl(
   }
 }
 
-export async function probeDirectSubtitleAccess(
+export function probeDirectSubtitleAccess(
   url,
   { signal, fetchImpl = globalThis.fetch } = {},
 ) {
   const trimmed = String(url || '').trim()
-  if (!trimmed || typeof fetchImpl !== 'function') return false
-  if (unavailableSubtitleUrls.has(trimmed)) return false
-  try {
-    const response = await fetchImpl(trimmed, {
-      mode: 'cors',
-      credentials: 'omit',
-      signal,
-    })
-    if (response?.ok) return true
+  if (!trimmed || typeof fetchImpl !== 'function') return Promise.resolve(false)
+  if (trimmed.includes('/api/v1/proxy')) {
     markSubtitleUnavailable(trimmed)
-    return false
-  } catch {
-    markSubtitleUnavailable(trimmed)
-    return false
+    return Promise.resolve(false)
   }
+  if (unavailableSubtitleUrls.has(trimmed)) return Promise.resolve(false)
+  return (async () => {
+    try {
+      const response = await fetchImpl(trimmed, {
+        mode: 'cors',
+        credentials: 'omit',
+        signal,
+      })
+      if (response?.ok) return true
+      markSubtitleUnavailable(trimmed)
+      return false
+    } catch {
+      markSubtitleUnavailable(trimmed)
+      return false
+    }
+  })()
+}
+
+export const PLAYBACK_STATES = Object.freeze({
+  IDLE: 'idle',
+  LOADING: 'loading',
+  MANIFEST_LOADED: 'manifest_loaded',
+  BUFFERING: 'buffering',
+  PLAYING: 'playing',
+  RECOVERING: 'recovering',
+  FAILED: 'failed',
+})
+
+export function transitionPlaybackState(current, event) {
+  switch (event) {
+    case 'RESET':
+      return PLAYBACK_STATES.IDLE
+    case 'LOAD_START':
+      return PLAYBACK_STATES.LOADING
+    case 'MANIFEST_PARSED':
+      return current === PLAYBACK_STATES.FAILED
+        ? PLAYBACK_STATES.FAILED
+        : PLAYBACK_STATES.MANIFEST_LOADED
+    case 'WAITING':
+      return current === PLAYBACK_STATES.FAILED
+        ? PLAYBACK_STATES.FAILED
+        : PLAYBACK_STATES.BUFFERING
+    case 'PLAYING':
+    case 'CANPLAY':
+      return PLAYBACK_STATES.PLAYING
+    case 'RECOVERING':
+      return current === PLAYBACK_STATES.FAILED
+        ? PLAYBACK_STATES.FAILED
+        : PLAYBACK_STATES.RECOVERING
+    case 'FATAL_ERROR':
+    case 'NO_PLAYABLE_DATA':
+      return PLAYBACK_STATES.FAILED
+    default:
+      return current || PLAYBACK_STATES.IDLE
+  }
+}
+
+export function resolveHlsFatalAction({
+  type,
+  mediaRetries = 0,
+  playbackStarted = false,
+  transportIndex = 0,
+  transportLength = 1,
+} = {}) {
+  if (type === 'mediaError' && mediaRetries < 1) {
+    return 'recoverMedia'
+  }
+  if (
+    type === 'networkError' &&
+    !playbackStarted &&
+    transportIndex + 1 < transportLength
+  ) {
+    return 'nextTransport'
+  }
+  return 'fail'
 }
 
 /**

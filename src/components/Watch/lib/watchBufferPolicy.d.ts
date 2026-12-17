@@ -38,6 +38,36 @@ export function probeDirectSubtitleAccess(
     fetchImpl?: typeof fetch;
   },
 ): Promise<boolean>;
+export type PlaybackState =
+  | 'idle'
+  | 'loading'
+  | 'manifest_loaded'
+  | 'buffering'
+  | 'playing'
+  | 'recovering'
+  | 'failed';
+export type PlaybackStateEvent =
+  | 'RESET'
+  | 'LOAD_START'
+  | 'MANIFEST_PARSED'
+  | 'WAITING'
+  | 'PLAYING'
+  | 'CANPLAY'
+  | 'RECOVERING'
+  | 'FATAL_ERROR'
+  | 'NO_PLAYABLE_DATA';
+export const PLAYBACK_STATES: Record<string, PlaybackState>;
+export function transitionPlaybackState(
+  current: PlaybackState,
+  event: PlaybackStateEvent,
+): PlaybackState;
+export function resolveHlsFatalAction(options?: {
+  type?: string;
+  mediaRetries?: number;
+  playbackStarted?: boolean;
+  transportIndex?: number;
+  transportLength?: number;
+}): 'recoverMedia' | 'nextTransport' | 'fail';
 export function getHlsLoadPolicies(): Record<string, unknown>;
 export function getDashBufferPolicy(
   connection?: Record<string, unknown>,

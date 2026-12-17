@@ -29,7 +29,10 @@ import {
   isSubtitleUnavailable,
   markSubtitleUnavailable,
   probeDirectSubtitleAccess,
+  resolveHlsFatalAction,
   resolveSubtitleUrl,
+  transitionPlaybackState,
+  type PlaybackState,
 } from '../lib/watchBufferPolicy';
 import {
   attemptSkipSegment,
@@ -63,6 +66,17 @@ import {
 import { playbackUrl } from '../../../lib/apiBase';
 import anirakuLogo from '../../../assets/_.webp';
 import { detectSubtitleType } from '../../../lib/subtitleType';
+import {
+  AUDIO_LANGUAGE_LABELS,
+  HINDI_UNAVAILABLE_MESSAGE,
+  applyHlsAudioLanguage,
+  buildAudioLanguageOptions,
+  detectHlsAudioTracks,
+  resolveInitialAudioLanguage,
+  type AudioLanguage,
+  type AuthorizedAudioStream,
+  type DetectedAudioTrack,
+} from '../../../lib/audioLanguage';
 import { useSettings } from '../../../components/Profile/SettingsProvider';
 import { TbPlayerTrackPrev, TbPlayerTrackNext } from 'react-icons/tb';
 import { FaCheck } from 'react-icons/fa6';
@@ -272,6 +286,9 @@ export type PlayerProps = {
   // while playback is active: activates ArtPlayer's built-in mini screen.
   floatingOffRoute?: boolean;
   onMiniDismiss?: () => void;
+  // Optional authorized multi-audio streams (for example, Hindi dubs from an
+  // authorized partner provider). Never synthesized or scraped.
+  authorizedAudioStreams?: AuthorizedAudioStream[];
 };
 
 type PlaybackCandidate = {
@@ -1595,6 +1612,7 @@ export function Player({
   onPlayingSource,
   floatingOffRoute = false,
   onMiniDismiss,
+  authorizedAudioStreams = [],
 }: PlayerProps) {
   // ── bridge state: embedded-iframe progress/ended machine
   // + single-transition lock so double-ended events can't stack auto-next.
@@ -1698,6 +1716,8 @@ export function Player({
   // grace-gated below so Watch's one-paint-late URL never flashes it.
   const [streamRetry, setStreamRetry] = useState(0);
   const [sourceFailed, setSourceFailed] = useState(false);
+  const playbackStateRef = useRef<PlaybackState>('idle');
+  const startupWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [embedMissing, setEmbedMissing] = useState(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [anirakuSkip, setAnirakuSkip] = useState<{
@@ -2000,6 +2020,22 @@ export function Player({
   // Dedupe stamp for the report above — reset on every fresh discovery
   // (episode/lang/override switch) so the new episode always re-reports.
   const lastPlayReportRef = useRef('');
+  const markSourceFailed = useCallback(() => {
+    if (startupWatchdogRef.current) {
+      clearTimeout(startupWatchdogRef.current);
+      startupWatchdogRef.current = null;
+    }
+    playbackStateRef.current = transitionPlaybackState(
+      playbackStateRef.current,
+      'FATAL_ERROR',
+    );
+    setSourceFailed(true);
+    onReadyRef.current?.();
+  }, []);
+  const selectedAudioLanguageRef = useRef<AudioLanguage>(
+    resolveInitialAudioLanguage(lang === 'dub' ? 'dub' : 'sub'),
+  );
+  const detectedAudioTracksRef = useRef<DetectedAudioTrack[]>([]);
   const floatingOffRouteRef = useRef(floatingOffRoute);
   const onMiniDismissRef = useRef(onMiniDismiss);
   const scrollPipDismissedRef = useRef(false);
@@ -2085,6 +2121,14 @@ export function Player({
   }, []);
 
   const destroyPlayer = useCallback(() => {
+    if (startupWatchdogRef.current) {
+      clearTimeout(startupWatchdogRef.current);
+      startupWatchdogRef.current = null;
+    }
+    playbackStateRef.current = transitionPlaybackState(
+      playbackStateRef.current,
+      'RESET',
+    );
     // Release the page scroll lock during teardown — ArtPlayer may not emit
     // its fullscreen=false event when destroyed while fullscreen.
     document.documentElement.classList.remove('body-hidden');
@@ -2420,7 +2464,7 @@ export function Player({
       return;
     }
     console.error('[Player] media error with no candidates left');
-    setSourceFailed(true);
+    markSourceFailed();
   }
 
   // AniSkip results are cached per (MAL id, episode) for 24h. The provider's
@@ -2769,7 +2813,7 @@ export function Player({
         }
       } else {
         console.error('No directly-playable source (all embed-only?)', streamData);
-        setSourceFailed(true);
+        markSourceFailed();
       }
     } catch (error) {
       if (
@@ -3391,8 +3435,10 @@ export function Player({
     void (async () => {
       const proxied = (u: string) => proxiedMediaUrl(u, streamHeaders);
 
-      // Subtitle tracks: dedupe + language numbering, then normalize
-      const isDirectSource = srcVerificationRef.current === 'direct';
+      // Subtitle tracks: dedupe + language numbering, then normalize.
+      // Never route subtitles through the disabled /api/v1/proxy (410).
+      const hasCustomHeaders =
+        Boolean(streamHeaders) && Object.keys(streamHeaders).length > 0;
       const numberedTracks = subTracks
         .map((t, i, list) => {
           const resolved = resolveSubtitleUrl(t.url, {
@@ -3400,7 +3446,13 @@ export function Player({
             headers: streamHeaders,
             proxiedUrl: proxied(t.url),
           });
-          if (!resolved.url) return null;
+          const candidateUrl =
+            resolved.url && !resolved.url.includes('/api/v1/proxy')
+              ? resolved.url
+              : !hasCustomHeaders && t.url && !String(t.url).includes('/api/v1/proxy')
+                ? String(t.url).trim()
+                : null;
+          if (!candidateUrl) return null;
           const language = t.lang || 'Unknown';
           const dupBefore = list.slice(0, i).filter((x) => x.lang === language)
             .length;
@@ -3408,7 +3460,7 @@ export function Player({
           // Two same-language tracks become `English 1` / `English 2`.
           const base = prettySubLabel(t, i);
           const label = dupTotal > 1 ? `${base} ${dupBefore + 1}` : base;
-          return { url: resolved.url, lang: language, label, type: t.type };
+          return { url: candidateUrl, lang: language, label, type: t.type };
         })
         .filter((t): t is NonNullable<typeof t> => t !== null);
       const subtitleTracks = normalizeSubtitleTracks(numberedTracks);
@@ -3422,8 +3474,8 @@ export function Player({
       const captionsDisabled = savedSubtitleTrack === 'off';
       const initialSubtitleTrack =
         preferredSubtitleTrack || subtitleTracks[0] || null;
-      // Kick off format detection (and direct CORS check when direct) now so
-      // it overlaps player setup.
+      // Kick off format detection and access check now so it overlaps player
+      // setup without ever blocking or restarting video playback.
       const initialSubtitleTypePromise = initialSubtitleTrack
         ? resolveSubtitleType(
             initialSubtitleTrack.url,
@@ -3431,9 +3483,7 @@ export function Player({
           )
         : null;
       const initialSubtitleAccessPromise = initialSubtitleTrack
-        ? isDirectSource
-          ? probeDirectSubtitleAccess(initialSubtitleTrack.url)
-          : Promise.resolve(true)
+        ? probeDirectSubtitleAccess(initialSubtitleTrack.url)
         : Promise.resolve(false);
 
       const switchSubtitleTrack = async (
@@ -3478,7 +3528,13 @@ export function Player({
         flagsOn._anirakuSubtitleEnabled = true;
         if (art.template.$subtitle) art.template.$subtitle.style.display = '';
         const subtitleUrl = nextTrack.url;
-        if (isSubtitleUnavailable(subtitleUrl)) {
+        const accessible = isSubtitleUnavailable(subtitleUrl)
+          ? false
+          : await probeDirectSubtitleAccess(subtitleUrl);
+        if (switchGeneration !== subtitleSwitchGenerationRef.current) {
+          return null;
+        }
+        if (!accessible) {
           if (art.template.$subtitle) {
             art.template.$subtitle.style.display = 'none';
             art.template.$subtitle.innerHTML = '';
@@ -3494,29 +3550,6 @@ export function Player({
           flagsOn._anirakuActiveSubtitleUrl = null;
           showToast(SUBTITLE_UNAVAILABLE_MESSAGE);
           return null;
-        }
-        if (isDirectSource) {
-          const accessible = await probeDirectSubtitleAccess(subtitleUrl);
-          if (switchGeneration !== subtitleSwitchGenerationRef.current) {
-            return null;
-          }
-          if (!accessible) {
-            if (art.template.$subtitle) {
-              art.template.$subtitle.style.display = 'none';
-              art.template.$subtitle.innerHTML = '';
-            }
-            if (art.subtitle.textTrack) {
-              try {
-                art.subtitle.textTrack.mode = 'disabled';
-              } catch {
-                // track already gone
-              }
-            }
-            flagsOn._anirakuSubtitleEnabled = false;
-            flagsOn._anirakuActiveSubtitleUrl = null;
-            showToast(SUBTITLE_UNAVAILABLE_MESSAGE);
-            return null;
-          }
         }
         const subtitleType = await resolveSubtitleType(
           subtitleUrl,
@@ -3557,6 +3590,87 @@ export function Player({
           showToast(`Subtitles: ${nextTrack.label}`, { type: 'success' });
         }
         return result;
+      };
+
+      const buildAudioLanguageSetting = (
+        detectedTracks: readonly DetectedAudioTrack[],
+      ) => {
+        const streamLang = lang === 'dub' ? 'dub' : 'sub';
+        const options = buildAudioLanguageOptions({
+          detectedTracks,
+          selectedLanguage: selectedAudioLanguageRef.current,
+          streamLang,
+          authorizedStreams: authorizedAudioStreams,
+        });
+        return {
+          name: 'audioLanguage',
+          width: 280,
+          html: 'Audio Language',
+          icon: SETTING_ICON_TUNE,
+          tooltip: AUDIO_LANGUAGE_LABELS[selectedAudioLanguageRef.current],
+          selector: options.map((opt) => ({
+            default: opt.selected,
+            html: opt.available
+              ? opt.label
+              : `${opt.label} <span style="opacity:0.55;font-size:0.75em">(Unavailable)</span>`,
+            value: opt.language,
+          })),
+          onSelect: (item: any) => {
+            const target = item.value as AudioLanguage;
+            const liveHls = hlsRef.current;
+            const applied = applyHlsAudioLanguage(liveHls, target);
+            if (applied.switched) {
+              selectedAudioLanguageRef.current = target;
+              artInstanceRef.current?.setting?.update(
+                buildAudioLanguageSetting(detectedAudioTracksRef.current),
+              );
+              showToast(`Audio: ${AUDIO_LANGUAGE_LABELS[target]}`, {
+                type: 'success',
+              });
+              return AUDIO_LANGUAGE_LABELS[target];
+            }
+
+            const authMatch = authorizedAudioStreams.find(
+              (s) => s.authorized && Boolean(s.url) && s.language === target,
+            );
+            if (authMatch && liveHls && artInstanceRef.current?.video) {
+              const video = artInstanceRef.current.video;
+              const resumeAt = Number(video.currentTime) || 0;
+              const wasPlaying = !video.paused && !video.ended;
+              selectedAudioLanguageRef.current = target;
+              liveHls.loadSource(authMatch.url);
+              if (resumeAt > 0) {
+                video.currentTime = resumeAt;
+              }
+              if (wasPlaying) {
+                video.play().catch(() => {});
+              }
+              artInstanceRef.current?.setting?.update(
+                buildAudioLanguageSetting(detectedAudioTracksRef.current),
+              );
+              showToast(`Audio: ${AUDIO_LANGUAGE_LABELS[target]}`, {
+                type: 'success',
+              });
+              return AUDIO_LANGUAGE_LABELS[target];
+            }
+
+            const matchesPrimaryPool =
+              (target === 'japanese' && streamLang === 'sub') ||
+              (target === 'english' && streamLang === 'dub');
+            if (matchesPrimaryPool) {
+              selectedAudioLanguageRef.current = target;
+              return AUDIO_LANGUAGE_LABELS[target];
+            }
+
+            showToast(
+              target === 'hindi'
+                ? HINDI_UNAVAILABLE_MESSAGE
+                : `${AUDIO_LANGUAGE_LABELS[target]} audio is not available for this episode.`,
+              { type: 'warning' },
+            );
+            return AUDIO_LANGUAGE_LABELS[selectedAudioLanguageRef.current];
+          },
+        };
       };
 
       const subtitleSettingOptions =
@@ -3897,6 +4011,7 @@ export function Player({
             },
           },
           ...(subtitleSetting ? [subtitleSetting] : []),
+          buildAudioLanguageSetting(detectedAudioTracksRef.current),
           buildSubtitleSettingsSetting(
             () => subtitlePreferencesRef.current,
             setSubtitlePreference,
@@ -4136,13 +4251,53 @@ export function Player({
               let lastNetworkErrorAt = 0;
               let forcedLevel: number | null = null;
               let forcedQualityLabel: string | null = null;
+              playbackStateRef.current = transitionPlaybackState(
+                playbackStateRef.current,
+                'LOAD_START',
+              );
+              const clearStartupWatchdog = () => {
+                if (startupWatchdogRef.current) {
+                  clearTimeout(startupWatchdogRef.current);
+                  startupWatchdogRef.current = null;
+                }
+              };
+              clearStartupWatchdog();
+              startupWatchdogRef.current = setTimeout(() => {
+                if (disposed || buildIdRef.current !== myBuildId) return;
+                if (
+                  !playbackStarted &&
+                  video.readyState < 2 &&
+                  playbackStateRef.current !== 'playing'
+                ) {
+                  playbackStateRef.current = transitionPlaybackState(
+                    playbackStateRef.current,
+                    'NO_PLAYABLE_DATA',
+                  );
+                  fail();
+                }
+              }, 18_000);
               const onVideoPlaying = () => {
                 playbackStarted = true;
                 networkErrorStreak = 0;
                 mediaRetries = 0;
+                clearStartupWatchdog();
+                playbackStateRef.current = transitionPlaybackState(
+                  playbackStateRef.current,
+                  'PLAYING',
+                );
+              };
+              const onVideoWaiting = () => {
+                if (playbackStarted) {
+                  playbackStateRef.current = transitionPlaybackState(
+                    playbackStateRef.current,
+                    'WAITING',
+                  );
+                }
               };
               video.addEventListener('playing', onVideoPlaying);
+              video.addEventListener('waiting', onVideoWaiting);
               const fail = () => {
+                clearStartupWatchdog();
                 if (disposed || buildIdRef.current !== myBuildId) return;
                 advanceOnError();
               };
@@ -4160,14 +4315,17 @@ export function Player({
                   }
                   hlsRef.current = null;
                   setRateLimitedMessage(RATE_LIMITED_STREAM_MESSAGE);
-                  setSourceFailed(true);
+                  markSourceFailed();
                   return;
                 }
                 if (!data?.fatal) {
                   if (data?.type !== HlsCtor.ErrorTypes.NETWORK_ERROR) return;
-                  // Ignore aborted requests (e.g. user seeking) so they don't
-                  // trigger a spurious stream reload.
-                  if (video.seeking || data?.response?.code === 0) return;
+                  // Ignore non-fatal audio track load errors so an alternate
+                  // audio failure does not abort video playback.
+                  if (data?.details === 'audioTrackLoadError') return;
+                  // Ignore user-initiated seek aborts, but count actual CORS /
+                  // network errors (code 0) when not seeking.
+                  if (video.seeking) return;
                   const now = Date.now();
                   networkErrorStreak =
                     now - lastNetworkErrorAt <= 15_000
@@ -4203,7 +4361,14 @@ export function Player({
                   return;
                 }
                 if (data.type === HlsCtor.ErrorTypes.MEDIA_ERROR) {
-                  if (mediaRetries < 1) {
+                  const action = resolveHlsFatalAction({
+                    type: 'mediaError',
+                    mediaRetries,
+                    playbackStarted,
+                    transportIndex: hlsTransportIndex,
+                    transportLength: hlsTransportPlan.length,
+                  });
+                  if (action === 'recoverMedia') {
                     mediaRetries += 1;
                     try {
                       hls.recoverMediaError();
@@ -4223,10 +4388,14 @@ export function Player({
                   return;
                 }
                 if (data.type === HlsCtor.ErrorTypes.NETWORK_ERROR) {
-                  if (
-                    !playbackStarted &&
-                    hlsTransportIndex + 1 < hlsTransportPlan.length
-                  ) {
+                  const action = resolveHlsFatalAction({
+                    type: 'networkError',
+                    mediaRetries,
+                    playbackStarted,
+                    transportIndex: hlsTransportIndex,
+                    transportLength: hlsTransportPlan.length,
+                  });
+                  if (action === 'nextTransport') {
                     hlsTransportIndex += 1;
                     try {
                       mediaRetries = 0;
@@ -4531,13 +4700,22 @@ export function Player({
               };
               hls.on(HlsCtor.Events.FRAG_BUFFERED, () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
+                clearStartupWatchdog();
                 networkErrorStreak = 0;
                 mediaRetries = 0;
               });
               hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
+                playbackStateRef.current = transitionPlaybackState(
+                  playbackStateRef.current,
+                  'MANIFEST_PARSED',
+                );
                 try {
                   setupHlsQualityMenu();
+                  const detected = detectHlsAudioTracks(hls.audioTracks || []);
+                  detectedAudioTracksRef.current = detected;
+                  applyHlsAudioLanguage(hls, selectedAudioLanguageRef.current);
+                  art.setting.update(buildAudioLanguageSetting(detected));
                 } catch (err) {
                   console.error('[aniraku] quality menu setup failed:', err);
                 }
@@ -4547,6 +4725,17 @@ export function Player({
                   'sourceQualityOptions:',
                   (candidatesRef.current ?? []).filter((c: any) => c?.quality).length,
                 );
+              });
+              hls.on(HlsCtor.Events.AUDIO_TRACKS_UPDATED, () => {
+                if (disposed || buildIdRef.current !== myBuildId) return;
+                try {
+                  const detected = detectHlsAudioTracks(hls.audioTracks || []);
+                  detectedAudioTracksRef.current = detected;
+                  applyHlsAudioLanguage(hls, selectedAudioLanguageRef.current);
+                  art.setting.update(buildAudioLanguageSetting(detected));
+                } catch {
+                  // non-fatal
+                }
               });
               hls.on(HlsCtor.Events.LEVELS_UPDATED, () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
@@ -4568,12 +4757,18 @@ export function Player({
                   }
                 }
               }, 2500);
-              void qualityRetryTimer;
+              hls.once(HlsCtor.Events.DESTROYING, () => {
+                clearTimeout(qualityRetryTimer);
+                clearStartupWatchdog();
+                video.removeEventListener('playing', onVideoPlaying);
+                video.removeEventListener('waiting', onVideoWaiting);
+              });
               hls.on(HlsCtor.Events.LEVEL_SWITCHED, () => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
                 // Tooltip-only sync — the selector rebuild happens through
                 // hlsQualitySyncRef (assigned by the latest menu setup).
                 hlsQualitySyncRef?.();
+                applyHlsAudioLanguage(hls, selectedAudioLanguageRef.current);
               });
               try {
                 hls.loadSource(hlsTransportPlan[hlsTransportIndex]);

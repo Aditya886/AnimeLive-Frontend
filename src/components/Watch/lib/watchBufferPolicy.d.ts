@@ -1,4 +1,5 @@
 export const RATE_LIMITED_STREAM_MESSAGE: string;
+export const SUBTITLE_UNAVAILABLE_MESSAGE: string;
 export function getHlsBufferPolicy(
   connection?: Record<string, unknown>,
   options?: { kiwi?: boolean },
@@ -27,6 +28,9 @@ export function resolveSubtitleUrl(
     proxiedUrl?: string;
   },
 ): { url: string | null; direct: boolean; reason: string | null };
+export function isSubtitleUnavailable(url: string): boolean;
+export function markSubtitleUnavailable(url: string): void;
+export function resetSubtitleAvailabilityCache(): void;
 export function probeDirectSubtitleAccess(
   url: string,
   options?: {

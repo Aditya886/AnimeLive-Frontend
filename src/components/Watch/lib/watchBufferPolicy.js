@@ -2,6 +2,24 @@ const MEBIBYTE = 1024 * 1024
 const TERMINAL_HLS_HTTP_STATUSES = new Set([401, 403, 404, 410, 429])
 export const RATE_LIMITED_STREAM_MESSAGE =
   'This streaming provider is temporarily rate-limited. Please try again later.'
+export const SUBTITLE_UNAVAILABLE_MESSAGE =
+  'This subtitle is currently unavailable.'
+
+const unavailableSubtitleUrls = new Set()
+
+export function isSubtitleUnavailable(url) {
+  const trimmed = String(url || '').trim()
+  return Boolean(trimmed && unavailableSubtitleUrls.has(trimmed))
+}
+
+export function markSubtitleUnavailable(url) {
+  const trimmed = String(url || '').trim()
+  if (trimmed) unavailableSubtitleUrls.add(trimmed)
+}
+
+export function resetSubtitleAvailabilityCache() {
+  unavailableSubtitleUrls.clear()
+}
 
 // hls.js and dash.js default forward/backward buffer targets. We deliberately
 // do NOT pin maxBufferLength / maxMaxBufferLength / backBufferLength here —
@@ -124,15 +142,20 @@ export async function probeDirectSubtitleAccess(
   url,
   { signal, fetchImpl = globalThis.fetch } = {},
 ) {
-  if (!url || typeof fetchImpl !== 'function') return false
+  const trimmed = String(url || '').trim()
+  if (!trimmed || typeof fetchImpl !== 'function') return false
+  if (unavailableSubtitleUrls.has(trimmed)) return false
   try {
-    const response = await fetchImpl(url, {
+    const response = await fetchImpl(trimmed, {
       mode: 'cors',
       credentials: 'omit',
       signal,
     })
-    return Boolean(response?.ok)
+    if (response?.ok) return true
+    markSubtitleUnavailable(trimmed)
+    return false
   } catch {
+    markSubtitleUnavailable(trimmed)
     return false
   }
 }

@@ -25,6 +25,9 @@ import {
   getHlsLoadPolicies,
   getHlsRequestCacheMode,
   isRateLimitedHlsError,
+  SUBTITLE_UNAVAILABLE_MESSAGE,
+  isSubtitleUnavailable,
+  markSubtitleUnavailable,
   probeDirectSubtitleAccess,
   resolveSubtitleUrl,
 } from '../lib/watchBufferPolicy';
@@ -3475,6 +3478,23 @@ export function Player({
         flagsOn._anirakuSubtitleEnabled = true;
         if (art.template.$subtitle) art.template.$subtitle.style.display = '';
         const subtitleUrl = nextTrack.url;
+        if (isSubtitleUnavailable(subtitleUrl)) {
+          if (art.template.$subtitle) {
+            art.template.$subtitle.style.display = 'none';
+            art.template.$subtitle.innerHTML = '';
+          }
+          if (art.subtitle.textTrack) {
+            try {
+              art.subtitle.textTrack.mode = 'disabled';
+            } catch {
+              // track already gone
+            }
+          }
+          flagsOn._anirakuSubtitleEnabled = false;
+          flagsOn._anirakuActiveSubtitleUrl = null;
+          showToast(SUBTITLE_UNAVAILABLE_MESSAGE);
+          return null;
+        }
         if (isDirectSource) {
           const accessible = await probeDirectSubtitleAccess(subtitleUrl);
           if (switchGeneration !== subtitleSwitchGenerationRef.current) {
@@ -3493,7 +3513,8 @@ export function Player({
               }
             }
             flagsOn._anirakuSubtitleEnabled = false;
-            showToast('Subtitles unavailable for this source');
+            flagsOn._anirakuActiveSubtitleUrl = null;
+            showToast(SUBTITLE_UNAVAILABLE_MESSAGE);
             return null;
           }
         }
@@ -3511,6 +3532,13 @@ export function Player({
             style: getSubtitleStyle(subtitlePreferencesRef.current),
           })
           .catch(() => null);
+        if (!result && switchGeneration === subtitleSwitchGenerationRef.current) {
+          markSubtitleUnavailable(subtitleUrl);
+          flagsOn._anirakuSubtitleEnabled = false;
+          flagsOn._anirakuActiveSubtitleUrl = null;
+          showToast(SUBTITLE_UNAVAILABLE_MESSAGE);
+          return null;
+        }
         if (
           result &&
           switchGeneration === subtitleSwitchGenerationRef.current &&
@@ -4859,12 +4887,17 @@ export function Player({
       });
 
       const artFlags = art as unknown as Record<string, unknown>;
+      const initialSubtitleMounted = Boolean(playerConfig.subtitle);
       artFlags._anirakuSubtitles = subtitleTracks;
       artFlags._anirakuSwitchSubtitle = switchSubtitleTrack;
-      artFlags._anirakuActiveSubtitleUrl = preferredSubtitleTrack?.url || null;
+      artFlags._anirakuActiveSubtitleUrl = initialSubtitleMounted
+        ? preferredSubtitleTrack?.url || null
+        : null;
       artFlags._anirakuSubtitleEnabled =
-        Boolean(preferredSubtitleTrack) && !captionsDisabled;
-      if (!preferredSubtitleTrack || captionsDisabled) {
+        initialSubtitleMounted &&
+        Boolean(preferredSubtitleTrack) &&
+        !captionsDisabled;
+      if (!initialSubtitleMounted || !preferredSubtitleTrack || captionsDisabled) {
         // Persisted Off (or no tracks): hide the cue layer but keep the
         // source mounted so Off → On switching keeps working.
         const el = art.template.$subtitle;

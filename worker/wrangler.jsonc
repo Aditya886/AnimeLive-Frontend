@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "animelive-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": true,
+  "vars": {
+    "ANILIST_GRAPHQL_URL": "https://graphql.anilist.co",
+    "CORS_ORIGINS": "https://animelive.cc,https://www.animelive.cc",
+    "OAUTH_REDIRECT_URL": "https://animelive.cc/sync/callback",
+    "APP_VERSION": "1.0.0-worker"
+  }
+}

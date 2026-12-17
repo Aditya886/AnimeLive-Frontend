@@ -1,0 +1,19 @@
+# Local Wrangler secrets (never commit .dev.vars)
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY_HERE
+ANILIST_GRAPHQL_URL=https://graphql.anilist.co
+CORS_ORIGINS=https://animelive.cc,https://www.animelive.cc,http://localhost:3000,http://127.0.0.1:3000
+OAUTH_REDIRECT_URL=https://animelive.cc/sync/callback
+
+# Optional: only needed if enabling MAL/AniList OAuth sync
+MAL_CLIENT_ID=
+MAL_CLIENT_SECRET=
+ANILIST_CLIENT_ID=
+ANILIST_CLIENT_SECRET=
+
+# Optional: only needed for TMDB episode/logo fallback
+TMDB_READ_ACCESS_TOKEN=
+
+# Optional: internal-token gate (off by default)
+INTERNAL_TOKEN=
+INTERNAL_ENFORCE=false

@@ -2567,9 +2567,18 @@ export function Player({
       return;
     }
     logPlaybackDiag('Selected source URL', {
+      environment: import.meta.env.PROD ? 'production' : 'development',
       url: sanitizeDiagnosticUrl(nextSrc),
+      hostname: (() => {
+        try {
+          return new URL(nextSrc).hostname;
+        } catch {
+          return null;
+        }
+      })(),
+      sourceIndex: candidateIndexRef.current,
       srcType: nextSrcType,
-      verification: c.verification ?? null,
+      verificationMode: c.verification ?? null,
       auto,
     });
     streamSignatureRef.current = nextSignature;
@@ -2810,19 +2819,30 @@ export function Player({
       }
 
       candidatesRef.current = merged;
+      const firstIndex = merged.findIndex(
+        (candidate) => !isCandidateBlocked(candidate),
+      );
+      candidateIndexRef.current = firstIndex;
+      const chosen = firstIndex >= 0 ? merged[firstIndex] : undefined;
       logPlaybackDiag('Source list received', {
-        count: merged.length,
+        environment: import.meta.env.PROD ? 'production' : 'development',
+        apiSourceCount: merged.length,
+        selectedIndex: firstIndex,
+        selectedHostname: (() => {
+          if (!chosen?.url) return null;
+          try {
+            return new URL(chosen.url).hostname;
+          } catch {
+            return null;
+          }
+        })(),
+        verificationMode: chosen?.verification ?? null,
         sources: merged.map((c) => ({
           type: c.type ?? null,
           verification: c.verification ?? null,
           quality: c.quality ?? null,
         })),
       });
-      const firstIndex = merged.findIndex(
-        (candidate) => !isCandidateBlocked(candidate),
-      );
-      candidateIndexRef.current = firstIndex;
-      const chosen = firstIndex >= 0 ? merged[firstIndex] : undefined;
       if (chosen?.url) {
         // Auto when this fetch exists because the selected override died.
         applyCandidate(chosen, overrideFailedRef.current);
@@ -4786,6 +4806,8 @@ export function Player({
               });
               hls.on(HlsCtor.Events.MANIFEST_LOADED, (_e: unknown, d: any) => {
                 logPlaybackDiag('MANIFEST_LOADED', {
+                  environment: import.meta.env.PROD ? 'production' : 'development',
+                  httpStatus: d?.networkDetails?.status ?? d?.response?.code ?? 200,
                   url: sanitizeDiagnosticUrl(d?.url),
                   levels: Array.isArray(d?.levels) ? d.levels.length : null,
                 });
@@ -4796,28 +4818,42 @@ export function Player({
                   url: sanitizeDiagnosticUrl(d?.url),
                 });
               });
+              let firstLevelLogged = false;
               hls.on(HlsCtor.Events.LEVEL_LOADED, (_e: unknown, d: any) => {
-                logPlaybackDiag('LEVEL_LOADED', {
-                  level: d?.level ?? null,
-                  url: sanitizeDiagnosticUrl(d?.details?.url),
-                  fragments: Array.isArray(d?.details?.fragments)
-                    ? d.details.fragments.length
-                    : null,
-                });
+                if (!firstLevelLogged) {
+                  firstLevelLogged = true;
+                  logPlaybackDiag('LEVEL_LOADED', {
+                    environment: import.meta.env.PROD ? 'production' : 'development',
+                    httpStatus: d?.networkDetails?.status ?? d?.response?.code ?? 200,
+                    level: d?.level ?? null,
+                    url: sanitizeDiagnosticUrl(d?.details?.url),
+                    fragments: Array.isArray(d?.details?.fragments)
+                      ? d.details.fragments.length
+                      : null,
+                  });
+                }
               });
+              let firstFragLogged = false;
               hls.on(HlsCtor.Events.FRAG_LOADING, (_e: unknown, d: any) => {
-                logPlaybackDiag('FRAG_LOADING', {
-                  sn: d?.frag?.sn ?? null,
-                  type: d?.frag?.type ?? null,
-                  url: sanitizeDiagnosticUrl(d?.frag?.url),
-                });
+                if (!firstFragLogged) {
+                  logPlaybackDiag('FRAG_LOADING', {
+                    sn: d?.frag?.sn ?? null,
+                    type: d?.frag?.type ?? null,
+                    url: sanitizeDiagnosticUrl(d?.frag?.url),
+                  });
+                }
               });
               hls.on(HlsCtor.Events.FRAG_LOADED, (_e: unknown, d: any) => {
-                logPlaybackDiag('FRAG_LOADED', {
-                  sn: d?.frag?.sn ?? null,
-                  type: d?.frag?.type ?? null,
-                  url: sanitizeDiagnosticUrl(d?.frag?.url),
-                });
+                if (!firstFragLogged) {
+                  firstFragLogged = true;
+                  logPlaybackDiag('FRAG_LOADED', {
+                    environment: import.meta.env.PROD ? 'production' : 'development',
+                    httpStatus: d?.networkDetails?.status ?? d?.response?.code ?? 200,
+                    sn: d?.frag?.sn ?? null,
+                    type: d?.frag?.type ?? null,
+                    url: sanitizeDiagnosticUrl(d?.frag?.url),
+                  });
+                }
               });
               hls.on(HlsCtor.Events.BUFFER_APPENDED, (_e: unknown, d: any) => {
                 logPlaybackDiag('BUFFER_APPENDED', {

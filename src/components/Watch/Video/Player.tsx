@@ -35,6 +35,11 @@ import {
   type PlaybackState,
 } from '../lib/watchBufferPolicy';
 import {
+  formatPlaybackNetworkDetail,
+  logPlaybackDiag,
+  sanitizeDiagnosticUrl,
+} from '../lib/playbackDiagnostics';
+import {
   attemptSkipSegment,
   shouldShowManualSkipOverlay,
 } from '../lib/skipOverlayPolicy';
@@ -1718,6 +1723,10 @@ export function Player({
   const [sourceFailed, setSourceFailed] = useState(false);
   const playbackStateRef = useRef<PlaybackState>('idle');
   const startupWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    logPlaybackDiag('Player mounted', { animeId, episode, lang, embedded });
+  }, [animeId, episode, lang, embedded]);
   const [embedMissing, setEmbedMissing] = useState(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [anirakuSkip, setAnirakuSkip] = useState<{
@@ -2557,6 +2566,12 @@ export function Player({
     if (streamSignatureRef.current === nextSignature) {
       return;
     }
+    logPlaybackDiag('Selected source URL', {
+      url: sanitizeDiagnosticUrl(nextSrc),
+      srcType: nextSrcType,
+      verification: c.verification ?? null,
+      auto,
+    });
     streamSignatureRef.current = nextSignature;
     srcVerificationRef.current = c.verification;
     setSrc(nextSrc);
@@ -2795,6 +2810,14 @@ export function Player({
       }
 
       candidatesRef.current = merged;
+      logPlaybackDiag('Source list received', {
+        count: merged.length,
+        sources: merged.map((c) => ({
+          type: c.type ?? null,
+          verification: c.verification ?? null,
+          quality: c.quality ?? null,
+        })),
+      });
       const firstIndex = merged.findIndex(
         (candidate) => !isCandidateBlocked(candidate),
       );
@@ -4241,6 +4264,9 @@ export function Player({
                 },
               };
               const hls = new HlsCtor(hlsConfig);
+              logPlaybackDiag('HLS instance created', {
+                url: sanitizeDiagnosticUrl(hlsTransportPlan[hlsTransportIndex]),
+              });
               let mediaRetries = 0;
               let playbackStarted = false;
               // hls.js treats individual fragment failures as non-fatal and
@@ -4276,6 +4302,38 @@ export function Player({
                   fail();
                 }
               }, 18_000);
+              const onVideoLoadedMetadata = () =>
+                logPlaybackDiag('VIDEO loadedmetadata', {
+                  readyState: video.readyState,
+                  duration: video.duration,
+                });
+              const onVideoLoadedData = () =>
+                logPlaybackDiag('VIDEO loadeddata', {
+                  readyState: video.readyState,
+                });
+              const onVideoCanPlay = () =>
+                logPlaybackDiag('VIDEO canplay', {
+                  readyState: video.readyState,
+                });
+              const onVideoStalled = () =>
+                logPlaybackDiag('VIDEO stalled', {
+                  readyState: video.readyState,
+                  currentTime: video.currentTime,
+                });
+              const onVideoError = () =>
+                logPlaybackDiag('VIDEO error', {
+                  code: video.error?.code ?? null,
+                  message: video.error?.message ?? null,
+                  playbackState: playbackStateRef.current,
+                  readyState: video.readyState,
+                  networkState: video.networkState,
+                  bufferedRanges:
+                    video.buffered?.length > 0
+                      ? Array.from({ length: video.buffered.length }, (_, i) =>
+                          `${video.buffered.start(i).toFixed(2)}-${video.buffered.end(i).toFixed(2)}`,
+                        )
+                      : [],
+                });
               const onVideoPlaying = () => {
                 playbackStarted = true;
                 networkErrorStreak = 0;
@@ -4285,8 +4343,16 @@ export function Player({
                   playbackStateRef.current,
                   'PLAYING',
                 );
+                logPlaybackDiag('VIDEO playing', {
+                  currentTime: video.currentTime,
+                  readyState: video.readyState,
+                });
               };
               const onVideoWaiting = () => {
+                logPlaybackDiag('VIDEO waiting', {
+                  currentTime: video.currentTime,
+                  readyState: video.readyState,
+                });
                 if (playbackStarted) {
                   playbackStateRef.current = transitionPlaybackState(
                     playbackStateRef.current,
@@ -4294,6 +4360,11 @@ export function Player({
                   );
                 }
               };
+              video.addEventListener('loadedmetadata', onVideoLoadedMetadata);
+              video.addEventListener('loadeddata', onVideoLoadedData);
+              video.addEventListener('canplay', onVideoCanPlay);
+              video.addEventListener('stalled', onVideoStalled);
+              video.addEventListener('error', onVideoError);
               video.addEventListener('playing', onVideoPlaying);
               video.addEventListener('waiting', onVideoWaiting);
               const fail = () => {
@@ -4303,6 +4374,13 @@ export function Player({
               };
               hls.on(HlsCtor.Events.ERROR, (_event: unknown, data: any) => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
+                logPlaybackDiag(
+                  data?.fatal ? 'HLS fatal error' : 'HLS nonfatal error',
+                  formatPlaybackNetworkDetail(data, {
+                    playbackState: playbackStateRef.current,
+                    video,
+                  }),
+                );
                 if (isRateLimitedHlsError(data)) {
                   const retryAfterMs = extractHlsRetryAfterMs(data);
                   if (retryAfterMs !== null) {
@@ -4698,14 +4776,69 @@ export function Player({
                 art.setting.update(buildHlsQualitySetting(hls.currentLevel));
                 hlsQualitySyncRef = () => syncHlsQualitySetting();
               };
-              hls.on(HlsCtor.Events.FRAG_BUFFERED, () => {
+              hls.on(HlsCtor.Events.MEDIA_ATTACHED, () => {
+                logPlaybackDiag('MEDIA_ATTACHED');
+              });
+              hls.on(HlsCtor.Events.MANIFEST_LOADING, (_e: unknown, d: any) => {
+                logPlaybackDiag('MANIFEST_LOADING', {
+                  url: sanitizeDiagnosticUrl(d?.url),
+                });
+              });
+              hls.on(HlsCtor.Events.MANIFEST_LOADED, (_e: unknown, d: any) => {
+                logPlaybackDiag('MANIFEST_LOADED', {
+                  url: sanitizeDiagnosticUrl(d?.url),
+                  levels: Array.isArray(d?.levels) ? d.levels.length : null,
+                });
+              });
+              hls.on(HlsCtor.Events.LEVEL_LOADING, (_e: unknown, d: any) => {
+                logPlaybackDiag('LEVEL_LOADING', {
+                  level: d?.level ?? null,
+                  url: sanitizeDiagnosticUrl(d?.url),
+                });
+              });
+              hls.on(HlsCtor.Events.LEVEL_LOADED, (_e: unknown, d: any) => {
+                logPlaybackDiag('LEVEL_LOADED', {
+                  level: d?.level ?? null,
+                  url: sanitizeDiagnosticUrl(d?.details?.url),
+                  fragments: Array.isArray(d?.details?.fragments)
+                    ? d.details.fragments.length
+                    : null,
+                });
+              });
+              hls.on(HlsCtor.Events.FRAG_LOADING, (_e: unknown, d: any) => {
+                logPlaybackDiag('FRAG_LOADING', {
+                  sn: d?.frag?.sn ?? null,
+                  type: d?.frag?.type ?? null,
+                  url: sanitizeDiagnosticUrl(d?.frag?.url),
+                });
+              });
+              hls.on(HlsCtor.Events.FRAG_LOADED, (_e: unknown, d: any) => {
+                logPlaybackDiag('FRAG_LOADED', {
+                  sn: d?.frag?.sn ?? null,
+                  type: d?.frag?.type ?? null,
+                  url: sanitizeDiagnosticUrl(d?.frag?.url),
+                });
+              });
+              hls.on(HlsCtor.Events.BUFFER_APPENDED, (_e: unknown, d: any) => {
+                logPlaybackDiag('BUFFER_APPENDED', {
+                  type: d?.type ?? null,
+                });
+              });
+              hls.on(HlsCtor.Events.FRAG_BUFFERED, (_e: unknown, d: any) => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
+                logPlaybackDiag('FRAG_BUFFERED', {
+                  sn: d?.frag?.sn ?? null,
+                  type: d?.frag?.type ?? null,
+                });
                 clearStartupWatchdog();
                 networkErrorStreak = 0;
                 mediaRetries = 0;
               });
-              hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
+              hls.on(HlsCtor.Events.MANIFEST_PARSED, (_e: unknown, d: any) => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
+                logPlaybackDiag('MANIFEST_PARSED', {
+                  levels: Array.isArray(d?.levels) ? d.levels.length : (hls.levels || []).length,
+                });
                 playbackStateRef.current = transitionPlaybackState(
                   playbackStateRef.current,
                   'MANIFEST_PARSED',
@@ -4760,6 +4893,11 @@ export function Player({
               hls.once(HlsCtor.Events.DESTROYING, () => {
                 clearTimeout(qualityRetryTimer);
                 clearStartupWatchdog();
+                video.removeEventListener('loadedmetadata', onVideoLoadedMetadata);
+                video.removeEventListener('loadeddata', onVideoLoadedData);
+                video.removeEventListener('canplay', onVideoCanPlay);
+                video.removeEventListener('stalled', onVideoStalled);
+                video.removeEventListener('error', onVideoError);
                 video.removeEventListener('playing', onVideoPlaying);
                 video.removeEventListener('waiting', onVideoWaiting);
               });

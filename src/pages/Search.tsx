@@ -13,6 +13,7 @@ import {
   fetchAdvancedSearch,
 } from '../index';
 import CardItem from '../components/Cards/CardItem';
+import { AdSenseBanner } from '../components/Ads/AdSenseBanner';
 import { SkeletonCard } from '../components/Skeletons/Skeletons';
 import { Paging } from '../index';
 import { Anime } from '../index';
@@ -575,6 +576,10 @@ const Search = () => {
           <LoadingMore aria-live='polite'>Loading more titles…</LoadingMore>
         )}
       </ResultsGrid>
+
+      {!error && visibleResults.length > 0 && (
+        <AdSenseBanner placement='search' minHeight={100} />
+      )}
 
       {error && (
         <ErrorToast role='alert'>

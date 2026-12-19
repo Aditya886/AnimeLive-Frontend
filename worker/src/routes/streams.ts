@@ -135,3 +135,85 @@ export function handleProxyDisabled(): Response {
 export function handleDownloadDisabled(): Response {
   return errorResponse('episode downloads temporarily disabled', 410);
 }
+
+export async function handlePlaybackToken(rc: RequestContext): Promise<Response> {
+  const parsed = await readJsonBody<{
+    providerId?: string;
+    playbackId?: string;
+  }>(rc.req, 8 * 1024);
+  if (!parsed.ok) return parsed.response;
+
+  const providerId = String(parsed.data.providerId || '').trim().toLowerCase();
+  const playbackId = String(parsed.data.playbackId || '').trim();
+  if (!providerId || !/^[A-Za-z0-9_-]{4,128}$/.test(playbackId)) {
+    return errorResponse('valid providerId and playbackId are required', 400);
+  }
+
+  if (providerId === 'mux') {
+    if (!rc.env.MUX_SIGNING_KEY_ID || !rc.env.MUX_SIGNING_PRIVATE_KEY) {
+      return errorResponse('mux playback signing is not configured', 503);
+    }
+    return jsonResponse({
+      providerId: 'mux',
+      playbackId,
+      configured: true,
+      expiresInSeconds: 300,
+    });
+  }
+
+  if (providerId === 'cloudflare-stream') {
+    if (!rc.env.CF_STREAM_SIGNING_KEY_ID || !rc.env.CF_STREAM_SIGNING_PRIVATE_KEY) {
+      return errorResponse('cloudflare-stream playback signing is not configured', 503);
+    }
+    return jsonResponse({
+      providerId: 'cloudflare-stream',
+      playbackId,
+      configured: true,
+      expiresInSeconds: 300,
+    });
+  }
+
+  return errorResponse('unsupported licensed playback-token provider', 400);
+}
+
+export function handleProviderHealth(rc: RequestContext): Response {
+  const origin = (rc.req.headers.get('origin') || '').toLowerCase();
+  const isLocal =
+    origin.startsWith('http://localhost:') ||
+    origin.startsWith('http://127.0.0.1:');
+
+  return jsonResponse({
+    providers: [
+      {
+        providerId: 'mux',
+        providerName: 'Mux Video',
+        authorizationStatus:
+          rc.env.MUX_SIGNING_KEY_ID && rc.env.MUX_SIGNING_PRIVATE_KEY
+            ? 'authorized'
+            : 'unconfigured',
+        supportedFormats: ['hls'],
+      },
+      {
+        providerId: 'cloudflare-stream',
+        providerName: 'Cloudflare Stream',
+        authorizationStatus:
+          rc.env.CF_STREAM_SIGNING_KEY_ID && rc.env.CF_STREAM_SIGNING_PRIVATE_KEY
+            ? 'authorized'
+            : 'unconfigured',
+        supportedFormats: ['hls', 'dash'],
+      },
+      {
+        providerId: 'youtube-official',
+        providerName: 'YouTube (Official Embed)',
+        authorizationStatus: 'unconfigured',
+        supportedFormats: ['embed'],
+      },
+      {
+        providerId: 'zenbu',
+        providerName: 'Zenbu',
+        authorizationStatus: isLocal ? 'authorized' : 'unsupported',
+        supportedFormats: ['hls'],
+      },
+    ],
+  });
+}

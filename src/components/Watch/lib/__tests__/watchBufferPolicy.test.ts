@@ -6,6 +6,8 @@ import {
   buildHlsTransportPlan,
   extractHlsRetryAfterMs,
   getHlsLoadPolicies,
+  inspectHlsManifestEvent,
+  isHlsManifestUrl,
   isRateLimitedHlsError,
   isSubtitleUnavailable,
   isTerminalHlsStatus,
@@ -284,5 +286,60 @@ describe('watchBufferPolicy rate-limit & transport helpers', () => {
     // Failed state stays failed until an explicit RESET or LOAD_START
     expect(transitionPlaybackState(state, 'MANIFEST_PARSED')).toBe('failed');
     expect(transitionPlaybackState(state, 'RESET')).toBe('idle');
+  });
+
+  it('flags empty, HTML, and invalid manifest responses while accepting valid M3U8 playlists', () => {
+    expect(isHlsManifestUrl('https://edge.vidcache.workers.dev/hls/abc/master.m3u8?token=1')).toBe(true);
+    expect(isHlsManifestUrl('https://cdn.example.com/video.mp4')).toBe(false);
+
+    const emptyRes = inspectHlsManifestEvent({
+      url: 'https://edge.vidcache.workers.dev/hls/abc/master.m3u8',
+      response: { code: 200, data: '' },
+      networkDetails: {
+        status: 200,
+        responseURL: 'https://edge.vidcache.workers.dev/hls/abc/master.m3u8',
+        getResponseHeader: (h: string) =>
+          h.toLowerCase() === 'content-type'
+            ? 'application/vnd.apple.mpegurl'
+            : h.toLowerCase() === 'content-length'
+              ? '0'
+              : null,
+      },
+    });
+    expect(emptyRes.valid).toBe(false);
+    expect(emptyRes.kind).toBe('empty');
+    expect(emptyRes.byteLength).toBe(0);
+    expect(emptyRes.contentLength).toBe('0');
+
+    const htmlRes = inspectHlsManifestEvent({
+      url: 'https://edge.vidcache.workers.dev/hls/abc/master.m3u8',
+      response: { code: 200, data: '<!doctype html><html><body>Blocked</body></html>' },
+    });
+    expect(htmlRes.valid).toBe(false);
+    expect(htmlRes.kind).toBe('html');
+
+    const invalidRes = inspectHlsManifestEvent({
+      url: 'https://edge.vidcache.workers.dev/hls/abc/master.m3u8',
+      response: { code: 200, data: '#EXTM3U\n' },
+    });
+    expect(invalidRes.valid).toBe(false);
+    expect(invalidRes.kind).toBe('invalid');
+
+    const validMaster = inspectHlsManifestEvent({
+      url: 'https://edge.vidcdn-904.workers.dev/hls/abc/master.m3u8',
+      response: {
+        code: 200,
+        data: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1779290,RESOLUTION=1920x1080\nindex-f1-v1-a1.m3u8\n',
+      },
+      networkDetails: {
+        status: 200,
+        responseURL: 'https://edge.vidcdn-904.workers.dev/hls/abc/master.m3u8',
+        getResponseHeader: () => 'application/vnd.apple.mpegurl; charset=utf-8',
+      },
+    });
+    expect(validMaster.valid).toBe(true);
+    expect(validMaster.kind).toBe('valid_m3u8');
+    expect(validMaster.byteLength).toBeGreaterThan(0);
+    expect(validMaster.redirected).toBe(false);
   });
 });

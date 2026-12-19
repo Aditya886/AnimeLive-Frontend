@@ -41,6 +41,8 @@ import { handleHealth, handleRootHealth, handleVersion } from './routes/health';
 import {
   handleDownloadDisabled,
   handleGetServers,
+  handlePlaybackToken,
+  handleProviderHealth,
   handleProxyDisabled,
   handleStream,
 } from './routes/streams';
@@ -73,7 +75,9 @@ export function buildRouter(): Router {
   r.get('/api/v1/comments/{commentId}/replies', handleGetCommentReplies);
 
   r.get('/api/v1/servers', handleGetServers);
+  r.get('/api/v1/providers/health', handleProviderHealth);
   r.post('/api/v1/stream', handleStream);
+  r.post('/api/v1/playback-token', withAuth(handlePlaybackToken));
   r.get('/api/v1/proxy', handleProxyDisabled);
   r.head('/api/v1/proxy', handleProxyDisabled);
   r.get('/api/v1/download', handleDownloadDisabled);

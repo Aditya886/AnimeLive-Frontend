@@ -288,3 +288,96 @@ export function getDashBufferPolicy(_connection = {}) {
     fastSwitchEnabled: true,
   }
 }
+
+/**
+ * Return true when a URL's path clearly identifies an HLS playlist (.m3u8).
+ */
+export function isHlsManifestUrl(rawUrl) {
+  const value = String(rawUrl || '').trim()
+  if (!value) return false
+  try {
+    const parsed = new URL(value, 'https://animelive.cc')
+    return /\.m3u8$/i.test(parsed.pathname)
+  } catch {
+    return /\.m3u8(?:[?#]|$)/i.test(value)
+  }
+}
+
+function readHeader(networkDetails, name) {
+  if (!networkDetails) return null
+  if (typeof networkDetails.getResponseHeader === 'function') {
+    return networkDetails.getResponseHeader(name) || null
+  }
+  const headers = networkDetails.headers
+  if (headers && typeof headers.get === 'function') {
+    return headers.get(name) || null
+  }
+  return null
+}
+
+/**
+ * Inspect an hls.js MANIFEST_LOADED (or manifest error) payload and verify that
+ * the response body is non-empty valid M3U8 text rather than 0 bytes or HTML.
+ */
+export function inspectHlsManifestEvent(eventData) {
+  const networkDetails = eventData?.networkDetails
+  const rawData =
+    typeof eventData?.response?.data === 'string'
+      ? eventData.response.data
+      : typeof networkDetails?.responseText === 'string'
+        ? networkDetails.responseText
+        : typeof networkDetails?.response === 'string'
+          ? networkDetails.response
+          : null
+
+  const byteLength = rawData ? rawData.length : 0
+  const contentType = readHeader(networkDetails, 'content-type')
+  const contentLength = readHeader(networkDetails, 'content-length')
+  const finalUrl =
+    networkDetails?.responseURL ||
+    networkDetails?.url ||
+    eventData?.response?.url ||
+    eventData?.url ||
+    null
+  const requestUrl = eventData?.url || null
+  const redirected = Boolean(
+    networkDetails?.redirected ||
+      (finalUrl && requestUrl && finalUrl !== requestUrl),
+  )
+  const httpStatus =
+    networkDetails?.status ??
+    eventData?.response?.code ??
+    eventData?.response?.status ??
+    null
+
+  let kind = 'invalid'
+  const trimmed = rawData ? rawData.trim() : ''
+  if (!trimmed) {
+    kind = 'empty'
+  } else if (trimmed.startsWith('<')) {
+    kind = 'html'
+  } else if (trimmed.startsWith('#EXTM3U')) {
+    const hasPlaylistEntry = trimmed
+      .split(/\r?\n/)
+      .some((line) => {
+        const l = line.trim()
+        return (
+          (l && !l.startsWith('#')) ||
+          l.startsWith('#EXT-X-STREAM-INF') ||
+          l.startsWith('#EXTINF')
+        )
+      })
+    kind = hasPlaylistEntry ? 'valid_m3u8' : 'invalid'
+  }
+
+  return {
+    valid: kind === 'valid_m3u8',
+    kind,
+    byteLength,
+    httpStatus: typeof httpStatus === 'number' && httpStatus > 0 ? httpStatus : null,
+    contentType,
+    contentLength,
+    redirected,
+    finalUrl,
+  }
+}

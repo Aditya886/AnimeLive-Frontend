@@ -18,6 +18,7 @@ import {
   type FeaturedHeroItem,
 } from '../lib/featuredHero';
 import { SkeletonSlide } from '../components/Skeletons/Skeletons';
+import { AdSenseBanner } from '../components/Ads/AdSenseBanner';
 import { EpisodeCard } from '../components/Home/EpisodeCard';
 import FeaturedAnime from '../components/Home/FeaturedAnime';
 import GenreSection from '../components/Home/GenreSection';
@@ -436,6 +437,8 @@ const Home = () => {
             items={tabList}
             perPage={perPage}
           />
+
+          <AdSenseBanner placement='home' minHeight={110} />
 
           <AnimeRailSection
             eyebrow='Fan Favorites'

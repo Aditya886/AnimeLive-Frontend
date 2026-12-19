@@ -72,3 +72,17 @@ export function getHlsLoadPolicies(): Record<string, unknown>;
 export function getDashBufferPolicy(
   connection?: Record<string, unknown>,
 ): Record<string, unknown>;
+export function isHlsManifestUrl(rawUrl: string | null | undefined): boolean;
+export interface HlsManifestInspection {
+  valid: boolean;
+  kind: 'empty' | 'html' | 'invalid' | 'valid_m3u8';
+  byteLength: number;
+  httpStatus: number | null;
+  contentType: string | null;
+  contentLength: string | null;
+  redirected: boolean;
+  finalUrl: string | null;
+}
+export function inspectHlsManifestEvent(
+  eventData: Record<string, unknown> | null | undefined,
+): HlsManifestInspection;

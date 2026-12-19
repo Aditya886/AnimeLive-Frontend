@@ -24,6 +24,8 @@ import {
   getHlsBufferPolicy,
   getHlsLoadPolicies,
   getHlsRequestCacheMode,
+  inspectHlsManifestEvent,
+  isHlsManifestUrl,
   isRateLimitedHlsError,
   SUBTITLE_UNAVAILABLE_MESSAGE,
   isSubtitleUnavailable,
@@ -34,6 +36,20 @@ import {
   transitionPlaybackState,
   type PlaybackState,
 } from '../lib/watchBufferPolicy';
+import {
+  STREAMING_UNAVAILABLE_MESSAGE,
+  filterAuthorizedStreamSources,
+  isProviderPlayableOnOrigin,
+} from '../lib/streamProviderAdapter';
+import {
+  MultiProviderFailoverManager,
+  computeCompatibleResumePosition,
+  createAuthorizedFailoverManager,
+  resolveServerProviderId,
+} from '../lib/multiProviderFailover';
+import { ImaPrerollController } from '../lib/imaPreroll';
+import { getImaPrerollConfig } from '../../../lib/adsConfig';
+import { ProviderHealthPanel } from '../ProviderHealthPanel';
 import {
   formatPlaybackNetworkDetail,
   logPlaybackDiag,
@@ -307,6 +323,7 @@ type PlaybackCandidate = {
   // server-pool candidates carry it explicitly; /stream candidates infer it
   // from a URL match. Used to exclude a dead server from later fallbacks.
   serverKey?: string | null;
+  providerId?: string;
 };
 
 type SkipTime = {
@@ -1723,6 +1740,26 @@ export function Player({
   const [sourceFailed, setSourceFailed] = useState(false);
   const playbackStateRef = useRef<PlaybackState>('idle');
   const startupWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const imaControllerRef = useRef<ImaPrerollController | null>(null);
+  const imaAdContainerRef = useRef<HTMLDivElement | null>(null);
+  const [imaAdActive, setImaAdActive] = useState(false);
+  const failoverManagerRef = useRef<MultiProviderFailoverManager | null>(null);
+  const failoverAttemptsRef = useRef(0);
+
+  const getFailoverManager = useCallback(() => {
+    if (!failoverManagerRef.current) {
+      failoverManagerRef.current = createAuthorizedFailoverManager();
+    }
+    return failoverManagerRef.current;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      imaControllerRef.current?.destroy();
+      imaControllerRef.current = null;
+      setImaAdActive(false);
+    };
+  }, [animeId, episode]);
 
   useEffect(() => {
     logPlaybackDiag('Player mounted', { animeId, episode, lang, embedded });
@@ -2253,6 +2290,7 @@ export function Player({
     // server.
     failedServerKeysRef.current.clear();
     failedCandidateUrlsRef.current.clear();
+    failoverAttemptsRef.current = 0;
     setShowEndedOverlay(false);
     setRateLimitedMessage(null);
     rateLimitedUntilRef.current = 0;
@@ -2432,16 +2470,27 @@ export function Player({
     const currentPos = Math.floor(
       Number(artInstanceRef.current?.video?.currentTime) || 0,
     );
-    if (currentPos > 5 && pendingResumeRef.current == null) {
-      pendingResumeRef.current = currentPos;
+    const compatiblePos = computeCompatibleResumePosition({
+      currentTimeSeconds: currentPos,
+      previousDurationSeconds: Number(artInstanceRef.current?.duration) || null,
+    });
+    if (compatiblePos > 5 && pendingResumeRef.current == null) {
+      pendingResumeRef.current = compatiblePos;
     }
     const candidates = candidatesRef.current;
     const current = candidates[candidateIndexRef.current];
     markCandidateFailed(current);
+    failoverAttemptsRef.current += 1;
     if (current?.url && srcOverride && current.url === srcOverride) {
       // The selected server is gone. Future discovery must not try it
       // again until the user manually picks it or changes episode.
       overrideFailedRef.current = true;
+    }
+    const maxAttempts = getFailoverManager().getMaxFailoverAttempts();
+    if (failoverAttemptsRef.current > maxAttempts) {
+      console.error('[Player] max provider failover attempts reached');
+      markSourceFailed();
+      return;
     }
     // Walk past every candidate whose server/URL already failed. A server
     // with several qualities is skipped as a whole after its first failure,
@@ -2626,7 +2675,11 @@ export function Player({
   function isCandidateBlocked(c: PlaybackCandidate): boolean {
     if (failedCandidateUrlsRef.current.has(c.url)) return true;
     const key = candidateServerKey(c);
-    return key !== null && failedServerKeysRef.current.has(key);
+    if (key !== null && failedServerKeysRef.current.has(key)) return true;
+    if (c.providerId && !getFailoverManager().isProviderEligible(c.providerId)) {
+      return true;
+    }
+    return false;
   }
 
   function markCandidateFailed(c: PlaybackCandidate | undefined): void {
@@ -2634,6 +2687,9 @@ export function Player({
     failedCandidateUrlsRef.current.add(c.url);
     const key = candidateServerKey(c);
     if (key) failedServerKeysRef.current.add(key);
+    if (c.providerId) {
+      getFailoverManager().markProviderFailed(c.providerId, 'playback_error');
+    }
   }
 
   // Direct servers for the current audio language, starting at the selected
@@ -2657,6 +2713,7 @@ export function Player({
     const seenUrls = new Set<string>();
     for (const server of ordered) {
       if (!server?.name) continue;
+      if (!isProviderPlayableOnOrigin(server?.provider)) continue;
       const key = keyOf(server);
       if (failedServerKeysRef.current.has(key)) continue;
       for (const source of server.sources ?? []) {
@@ -2678,6 +2735,10 @@ export function Player({
           quality:
             typeof source.quality === 'string' ? source.quality : undefined,
           serverKey: key,
+          providerId:
+            typeof server.provider === 'string'
+              ? server.provider.toLowerCase()
+              : undefined,
         });
       }
     }
@@ -2733,9 +2794,13 @@ export function Player({
       }
       // Build the full quality candidate list from /stream: every
       // non-embed source, tagged with its provider quality label.
-      const streamSources = Array.isArray(streamData?.sources)
+      const rawStreamSources = Array.isArray(streamData?.sources)
         ? streamData.sources
         : [];
+      const streamSources = filterAuthorizedStreamSources(
+        rawStreamSources,
+        Array.isArray(streamData?.servers) ? streamData.servers : [],
+      );
       const streamHeaders = streamData?.headers ?? {};
       const pickRank = (s: any) => {
         if (s?.type === 'hls') return 3;
@@ -2765,6 +2830,14 @@ export function Player({
           // multi-rendition master playlist.
           quality: typeof s?.quality === 'string' ? s.quality : undefined,
           serverKey: resolvePoolKey(s.url)?.key ?? null,
+          providerId:
+            typeof s?.provider === 'string'
+              ? s.provider.toLowerCase()
+              : resolveServerProviderId(
+                  s.url,
+                  Array.isArray(streamData?.servers) ? streamData.servers : [],
+                  resolvePoolKey(s.url)?.key ?? null,
+                ),
         }));
 
       // Every direct server for this language, selected row first and
@@ -2806,6 +2879,13 @@ export function Player({
             sourceCycleRef.current.selectedServer ||
             resolvePoolKey(srcOverride)?.key ||
             null,
+          providerId: resolveServerProviderId(
+            srcOverride,
+            [...(playingIdRef.current.serversSub ?? []), ...(playingIdRef.current.serversDub ?? [])],
+            sourceCycleRef.current.selectedServer ||
+              resolvePoolKey(srcOverride)?.key ||
+              null,
+          ),
         });
       }
 
@@ -2877,6 +2957,8 @@ export function Player({
   const retryStreamFetch = () => {
     setRateLimitedMessage(null);
     rateLimitedUntilRef.current = 0;
+    failoverAttemptsRef.current = 0;
+    getFailoverManager().resetCooldowns();
     setStreamRetry((n) => n + 1);
   };
 
@@ -4363,6 +4445,13 @@ export function Player({
                   playbackStateRef.current,
                   'PLAYING',
                 );
+                const activeCandidate =
+                  candidatesRef.current[candidateIndexRef.current];
+                if (activeCandidate?.providerId) {
+                  getFailoverManager().markProviderHealthy(
+                    activeCandidate.providerId,
+                  );
+                }
                 logPlaybackDiag('VIDEO playing', {
                   currentTime: video.currentTime,
                   readyState: video.readyState,
@@ -4438,6 +4527,25 @@ export function Player({
                   data.details ===
                   HlsCtor.ErrorDetails.MANIFEST_PARSING_ERROR
                 ) {
+                  const manifestCheck = inspectHlsManifestEvent(data);
+                  if (
+                    isHlsManifestUrl(url) ||
+                    manifestCheck.kind === 'empty' ||
+                    manifestCheck.kind === 'html'
+                  ) {
+                    try {
+                      hls.destroy();
+                    } catch {
+                      // engine already gone
+                    }
+                    hlsRef.current = null;
+                    playbackStateRef.current = transitionPlaybackState(
+                      playbackStateRef.current,
+                      'FATAL_ERROR',
+                    );
+                    fail();
+                    return;
+                  }
                   // An MP4 misclassified as HLS: hand the raw URL to the
                   // browser and let video:error judge it. (The reference
                   // build compared against ErrorTypes.MANIFEST_ERROR, which
@@ -4805,12 +4913,33 @@ export function Player({
                 });
               });
               hls.on(HlsCtor.Events.MANIFEST_LOADED, (_e: unknown, d: any) => {
+                if (disposed || buildIdRef.current !== myBuildId) return;
+                const manifestCheck = inspectHlsManifestEvent(d);
                 logPlaybackDiag('MANIFEST_LOADED', {
                   environment: import.meta.env.PROD ? 'production' : 'development',
-                  httpStatus: d?.networkDetails?.status ?? d?.response?.code ?? 200,
+                  httpStatus: manifestCheck.httpStatus ?? 200,
                   url: sanitizeDiagnosticUrl(d?.url),
+                  finalUrl: sanitizeDiagnosticUrl(manifestCheck.finalUrl),
+                  redirected: manifestCheck.redirected,
+                  contentType: manifestCheck.contentType,
+                  contentLength: manifestCheck.contentLength,
+                  responseBytes: manifestCheck.byteLength,
+                  responseKind: manifestCheck.kind,
                   levels: Array.isArray(d?.levels) ? d.levels.length : null,
                 });
+                if (!manifestCheck.valid && (!Array.isArray(d?.levels) || d.levels.length === 0)) {
+                  try {
+                    hls.destroy();
+                  } catch {
+                    // engine already gone
+                  }
+                  hlsRef.current = null;
+                  playbackStateRef.current = transitionPlaybackState(
+                    playbackStateRef.current,
+                    'FATAL_ERROR',
+                  );
+                  fail();
+                }
               });
               hls.on(HlsCtor.Events.LEVEL_LOADING, (_e: unknown, d: any) => {
                 logPlaybackDiag('LEVEL_LOADING', {
@@ -5017,6 +5146,49 @@ export function Player({
       // Long-press speed cap for touch (reference embed uses 2×).
       Artplayer.FAST_FORWARD_VALUE = 2;
       const art = new Artplayer(playerConfig);
+
+      // Google IMA HTML5 pre-roll integration (runs once per episode session
+      // when enabled & a valid VAST tag URL is configured; never re-requests
+      // on React rerenders or quality switches).
+      art.on('play', () => {
+        const imaCfg = getImaPrerollConfig();
+        const adContainer = imaAdContainerRef.current;
+        const videoEl = art.video as HTMLVideoElement | undefined;
+        if (!imaCfg.enabled || !adContainer || !videoEl) return;
+        const sessionKey = `${animeId}:${episode}`;
+        if (!imaControllerRef.current) {
+          imaControllerRef.current = new ImaPrerollController();
+        }
+        if (imaControllerRef.current.hasRequestedForSession(sessionKey)) {
+          return;
+        }
+        void imaControllerRef.current.requestPreroll({
+          sessionKey,
+          adContainer,
+          videoElement: videoEl,
+          callbacks: {
+            onPauseContent: () => {
+              setImaAdActive(true);
+              try {
+                art.pause();
+              } catch {
+                // ignore
+              }
+            },
+            onResumeContent: () => {
+              setImaAdActive(false);
+              try {
+                void art.play();
+              } catch {
+                // ignore
+              }
+            },
+            onAdError: () => {
+              setImaAdActive(false);
+            },
+          },
+        });
+      });
 
       // Why we need real-player confirmation rather than frame timing:
       //
@@ -5878,14 +6050,14 @@ export function Player({
             marginBottom: 6,
           }}
         >
-          No streaming source for this anime yet
+          {STREAMING_UNAVAILABLE_MESSAGE}
         </div>
         <div style={{ fontSize: 13, color: '#94a3b8' }}>
           {rateLimitedMessage
             ? rateLimitedMessage
             : isEmbedded
               ? 'This server returned no playable embed for this episode — retry, or pick another server.'
-              : 'No provider returned a playable source for this episode right now — try again in a moment.'}
+              : 'Please try again later.'}
         </div>
       </div>
       <button
@@ -6005,6 +6177,39 @@ export function Player({
               />
             )}
             {noSourceOverlay}
+            <div
+              ref={imaAdContainerRef}
+              className='watch-ima-ad-container'
+              aria-hidden={!imaAdActive}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: imaAdActive ? 150 : -1,
+                pointerEvents: imaAdActive ? 'auto' : 'none',
+                opacity: imaAdActive ? 1 : 0,
+                background: imaAdActive ? '#000' : 'transparent',
+              }}
+            >
+              {imaAdActive && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 12,
+                    left: 12,
+                    zIndex: 151,
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    background: 'rgba(11, 15, 23, 0.85)',
+                    color: '#e2e8f0',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  Advertisement
+                </div>
+              )}
+            </div>
           </EmbeddedIframeWrapper>
           {controlBar}
         </EmbeddedPlayerWrapper>
@@ -6198,6 +6403,39 @@ export function Player({
               </div>
             )}
             {noSourceOverlay}
+            <div
+              ref={imaAdContainerRef}
+              className='watch-ima-ad-container'
+              aria-hidden={!imaAdActive}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: imaAdActive ? 150 : -1,
+                pointerEvents: imaAdActive ? 'auto' : 'none',
+                opacity: imaAdActive ? 1 : 0,
+                background: imaAdActive ? '#000' : 'transparent',
+              }}
+            >
+              {imaAdActive && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 12,
+                    left: 12,
+                    zIndex: 151,
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    background: 'rgba(11, 15, 23, 0.85)',
+                    color: '#e2e8f0',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  Advertisement
+                </div>
+              )}
+            </div>
             {/* Manual skip prompts: reference layout — Intro bottom-left,
                 Outro bottom-right, above the control pills. */}
             {showSkipIntro && (
@@ -6244,6 +6482,13 @@ export function Player({
             )}
           </PlayerViewport>
           {controlBar}
+          <ProviderHealthPanel
+            providers={getFailoverManager().listRegisteredProviders()}
+            health={getFailoverManager().listHealth()}
+            activeProviderId={
+              candidatesRef.current[candidateIndexRef.current]?.providerId ?? null
+            }
+          />
         </>
       )}
     </div>

@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import styled, { css } from 'styled-components';
+import { AdSenseBanner } from '../components/Ads/AdSenseBanner';
 import {
   FaPlay,
   FaChevronDown,
@@ -5434,6 +5435,8 @@ const Info: React.FC = () => {
           </LightboxNav>
         </Lightbox>
       )}
+
+      <AdSenseBanner placement='detail' minHeight={110} />
 
       <InfoComments media={animeInfo} loading={loading} />
     </InfoContainer>

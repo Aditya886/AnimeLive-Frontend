@@ -11,6 +11,10 @@ import {
   isBrowserPlayableEmbedSource,
 } from '../components/Watch/lib/watchEmbedFallback';
 import {
+  STREAMING_UNAVAILABLE_MESSAGE,
+  filterAuthorizedServers,
+} from '../components/Watch/lib/streamProviderAdapter';
+import {
   fetchAnirakuServers,
   fetchAnimeEpisodes,
   fetchAnimeData,
@@ -132,8 +136,9 @@ const serverIsEmbed = (s: any) =>
 // verification:"dead", token-expired, or Kiwi-framed (kwik.cx refuses
 // third-party iframes — OLD isBrowserPlayableEmbedSource).
 const sanitizeServers = (list: any[]): any[] => {
+  const authorized = filterAuthorizedServers(Array.isArray(list) ? list : []);
   const seen = new Set<string>();
-  return (Array.isArray(list) ? list : []).filter((s: any) => {
+  return authorized.filter((s: any) => {
     const name = s?.name;
     if (!name || seen.has(name)) return false;
     seen.add(name);
@@ -2581,8 +2586,7 @@ const WatchInner: React.FC = () => {
                 : 'Playback unavailable'}
             </h1>
             <p className='watchErrorCopy'>
-              This episode’s source is still being prepared. Check again in a
-              moment — the episode list is already loaded.
+              {STREAMING_UNAVAILABLE_MESSAGE}
             </p>
             <div className='watchErrorActions'>
               <RecheckButton

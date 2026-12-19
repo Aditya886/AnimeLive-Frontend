@@ -457,4 +457,36 @@ describe('AnimeLive Cloudflare Worker', () => {
       fetchSpy.mockRestore();
     }
   });
+
+  it('reports provider health statuses and enforces auth + secret configuration on POST /api/v1/playback-token', async () => {
+    const healthRes = await worker.fetch(
+      new Request('https://api.animelive.cc/api/v1/providers/health', {
+        headers: { Origin: 'https://animelive.cc' },
+      }),
+      TEST_ENV,
+      execCtx,
+    );
+    expect(healthRes.status).toBe(200);
+    const healthJson = (await healthRes.json()) as {
+      providers: Array<{ providerId: string; authorizationStatus: string }>;
+    };
+    const byId = Object.fromEntries(
+      healthJson.providers.map((p) => [p.providerId, p.authorizationStatus]),
+    );
+    expect(byId.zenbu).toBe('unsupported');
+    expect(byId.mux).toBe('unconfigured');
+    expect(byId['cloudflare-stream']).toBe('unconfigured');
+
+    // Unauthenticated playback-token request returns 401
+    const unauth = await worker.fetch(
+      new Request('https://api.animelive.cc/api/v1/playback-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ providerId: 'mux', playbackId: 'abc123' }),
+      }),
+      TEST_ENV,
+      execCtx,
+    );
+    expect(unauth.status).toBe(401);
+  });
 });

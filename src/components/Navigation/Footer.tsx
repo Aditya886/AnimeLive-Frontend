@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BRAND_LOGO } from '../../lib/brand';
 import { useTheme } from '../ThemeContext';
+import { AdSenseBanner } from '../Ads/AdSenseBanner';
 
 const THEMES = ['dark', 'anilist', 'catppuccin'] as const;
 type ThemeName = (typeof THEMES)[number];
@@ -16,6 +17,7 @@ const Footer = () => {
 
   return (
     <footer className='siteFooter'>
+      <AdSenseBanner placement='footer' minHeight={90} />
       <Link to='/' className='footerBrand' aria-label='AnimeLive home'>
         <img src={BRAND_LOGO} alt='AnimeLive' width='40' height='40' />
         <span>AnimeLive</span>
